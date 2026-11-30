@@ -33573,10 +33573,24 @@ function svcRelabel(svc) {
   });
 }
 
+/* Orden de los recordatorios: el último que se encendió (o se apagó)
+   va arriba. Cada cambio se marca con un contador de la sesión; los que
+   vienen de la cuenta de ejemplo no tienen marca y quedan debajo, en
+   su orden de siempre. */
+function svcStamp(svc, acc, key) {
+  svc.seq = (svc.seq || 0) + 1;
+  acc[key] = svc.seq;
+}
+
 function svcActive(state) {
   return Object.values(state.svc.accounts)
     .filter((a) => a.reminder && svcLastPayment(state, a.corr))
     .sort((a, b) => {
+      /* Lo más reciente arriba: un recordatorio recién creado o
+         reactivado es el que se busca. */
+      const ra = a.onAt || 0;
+      const rb = b.onAt || 0;
+      if (ra !== rb) return rb - ra;
       /* Las tuyas primero: es lo que más se revisa. */
       const ma = svcMine(a) ? 0 : 1;
       const mb = svcMine(b) ? 0 : 1;
@@ -34153,7 +34167,10 @@ function screenSvcReminders(state) {
   /* Abrir la lista es haberlos visto: se apaga el punto de la campana. */
   state.svc.seenDue = Array.from(new Set([...state.svc.seenDue, ...svcDueCorrs(state)]));
   const on = svcActive(state);
-  const off = Object.values(state.svc.accounts).filter((a) => !a.reminder && svcLastPayment(state, a.corr));
+  /* Apagados: el último que se apagó va arriba. */
+  const off = Object.values(state.svc.accounts)
+    .filter((a) => !a.reminder && svcLastPayment(state, a.corr))
+    .sort((a, b) => (b.offAt || 0) - (a.offAt || 0));
   return `
     ${statusBar()}
     ${titledHeader("Recordatorios")}
@@ -36540,6 +36557,7 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
           reminder: true,
           nextBill: SVC_NEW_BILL_OF[provider],
         };
+        svcStamp(svc, svc.accounts[item.corr], "onAt");
       }
       svc.payments.push({ id: `${item.corr}-${Date.now()}`, corr: item.corr, ago: 0, q: item.quetzales });
       svc.current = null;
@@ -37577,20 +37595,27 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
         return render({ keepScroll: true });
       }
       acc.reminder = true;
+      svcStamp(state.svc, acc, "onAt");
       state.sheet = null;
       return render({ keepScroll: true });
     }
 
     if (action === "svc-on") {
       const acc = state.svc.accounts[el.dataset.corr];
-      if (acc) acc.reminder = true;
+      if (acc) {
+        acc.reminder = true;
+        svcStamp(state.svc, acc, "onAt");
+      }
       state.sheet = null;
       return render({ keepScroll: true });
     }
 
     if (action === "svc-off-confirm") {
       const acc = state.svc.accounts[(state.sheet || {}).key];
-      if (acc) acc.reminder = false;
+      if (acc) {
+        acc.reminder = false;
+        svcStamp(state.svc, acc, "offAt");
+      }
       state.sheet = null;
       return render({ keepScroll: true });
     }
