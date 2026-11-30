@@ -33078,11 +33078,13 @@ const GUA_TILES_ANCHOR = `<section class="mockup-block mockup-left-tiles-block"`
 
 /* «PAGOS DEL MES» (MARS PSV-01 · 8924:89611, PSV-EXP-051): debajo de la
    pastilla de saldo, el mismo carrusel de Mini Cards del home de EEGSA
-   pero con los recordatorios activos de todas las marcas. «Ver saldo»
+   pero con los recordatorios de todas las marcas que ya tienen factura
+   nueva (pasaron los días del ciclo). Uno recién creado no sale aquí:
+   vive arriba en Menú › Recordatorios hasta que le toque. «Ver saldo»
    consulta esa cuenta directo y el ⋮ lleva a Recordatorios. Sin
-   recordatorios activos el módulo no sale; en USA nunca sale. */
+   recordatorios por pagar el módulo no sale; en USA nunca sale. */
 function guaPagosDelMes(state) {
-  const accounts = svcActive(state);
+  const accounts = svcActive(state).filter((a) => svcStatus(state, a.corr).kind === "due");
   if (!accounts.length) return "";
   return `<div class="oky-flow-svc-reminders oky-flow-gua-pagosmes">${svcReminderCarousel(state, accounts, { label: "Pagos del mes" })}</div>`;
 }
@@ -33573,7 +33575,7 @@ function svcRelabel(svc) {
   });
 }
 
-/* Orden de los recordatorios: el último que se encendió (o se apagó)
+/* Orden de la pantalla Recordatorios: el último que se encendió (o se apagó)
    va arriba. Cada cambio se marca con un contador de la sesión; los que
    vienen de la cuenta de ejemplo no tienen marca y quedan debajo, en
    su orden de siempre. */
@@ -33586,11 +33588,6 @@ function svcActive(state) {
   return Object.values(state.svc.accounts)
     .filter((a) => a.reminder && svcLastPayment(state, a.corr))
     .sort((a, b) => {
-      /* Lo más reciente arriba: un recordatorio recién creado o
-         reactivado es el que se busca. */
-      const ra = a.onAt || 0;
-      const rb = b.onAt || 0;
-      if (ra !== rb) return rb - ra;
       /* Las tuyas primero: es lo que más se revisa. */
       const ma = svcMine(a) ? 0 : 1;
       const mb = svcMine(b) ? 0 : 1;
@@ -34166,7 +34163,13 @@ function screenSvcConsulta(state) {
 function screenSvcReminders(state) {
   /* Abrir la lista es haberlos visto: se apaga el punto de la campana. */
   state.svc.seenDue = Array.from(new Set([...state.svc.seenDue, ...svcDueCorrs(state)]));
-  const on = svcActive(state);
+  /* Activos: el último que se creó o se volvió a encender va arriba.
+     Este orden es solo de esta pantalla: en el home y en el home del
+     proveedor solo salen los que ya tienen factura nueva. */
+  const on = svcActive(state)
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => (y.a.onAt || 0) - (x.a.onAt || 0) || x.i - y.i)
+    .map((x) => x.a);
   /* Apagados: el último que se apagó va arriba. */
   const off = Object.values(state.svc.accounts)
     .filter((a) => !a.reminder && svcLastPayment(state, a.corr))
