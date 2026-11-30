@@ -38267,10 +38267,11 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       return;
     }
     if (action === "toggle-order") {
+      /* Un movimiento abierto a la vez: con varios acumulados, abrir
+         uno cierra el que estaba abierto, igual que las cards del
+         Historial. */
       const id = el.dataset.order;
-      state.openOrders = state.openOrders.includes(id)
-        ? state.openOrders.filter((o) => o !== id)
-        : state.openOrders.concat(id);
+      state.openOrders = state.openOrders.includes(id) ? [] : [id];
 
       /* render() rehace el contenedor que scrollea, y con él el scroll
          se iba al principio: abrir una orden de agosto devolvía a la
