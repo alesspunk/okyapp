@@ -29027,7 +29027,12 @@ function screenCheckout(state) {
               : `<span class="dual-avatar is-self" aria-hidden="true">${EMOJI_SELF}</span>`
           }
           <div class="dual-copy">
-            <p class="dual-title">${recipient.name}</p>
+            <p class="dual-title">${recipient.name}${
+              /* Sin alertas: la misma campana tachada que en la agenda. */
+              recipient.key && (state.mutedContacts || []).includes(recipient.key)
+                ? `<i class="fa-regular fa-bell-slash oky-flow-contact-muted" role="img" aria-label="Sin alertas"></i>`
+                : ""
+            }</p>
             <p class="dual-subtitle">${recipient.phone}</p>
           </div>
           ${
@@ -32550,11 +32555,14 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
       ${
         /* Pago de servicio: un solo interruptor, el del recordatorio. En
            la poscompra sale junto a «Mandale foto»; en Mis compras
-           compartir se va arriba a la derecha (SRV-01 / SRV-06). */
-        svcCorr && !fromOrder && !failed
+           compartir se va arriba a la derecha (SRV-01 / SRV-06). También
+           sale cuando el vale se abre desde la pila de una orden mixta
+           (servicio + lo sumado en el cross selling): el servicio sigue
+           necesitando su recordatorio. Mismo copy en todos lados. */
+        svcCorr && !failed
           ? /* Un pago de servicio no se marca como usado: lleva un solo
                interruptor, el del recordatorio (sin doble toggle). */
-            svcReminderSwitch(state, svcCorr, asPurchase ? "Te recordaremos el próximo pago" : "Recuérdame pagar")
+            svcReminderSwitch(state, svcCorr, "Recuérdame pagar")
           : ""
       }
     </div>

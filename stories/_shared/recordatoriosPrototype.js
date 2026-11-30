@@ -771,7 +771,7 @@ function screenExito(state) {
     </header>
     <div class="rec-body has-cta">
       ${voucher(state, pay)}
-      ${reminderRow(state, pay.corr, { title: "Te recordaremos el próximo pago", origin: "exito" })}
+      ${reminderRow(state, pay.corr, { title: "Recuérdame pagar", origin: "exito" })}
     </div>
     <div class="oky-flow-cta-bar rec-cta-bar">
       <button class="btn btn-outlined btn-large rec-full" data-action="send-photo" type="button">
@@ -845,7 +845,7 @@ function screenVoucher(state) {
       ${voucher(state, pay, { repay: true })}
     </div>
     <div class="oky-flow-cta-bar rec-cta-bar">
-      ${reminderRow(state, corr, { title: "Recordatorio de pago", origin: "voucher" })}
+      ${reminderRow(state, corr, { title: "Recuérdame pagar", origin: "voucher" })}
     </div>
   `;
 }
