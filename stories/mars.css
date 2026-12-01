@@ -9878,9 +9878,14 @@ body {
   z-index: 100 !important;
 }
 
+/* Alto según su contenido (hug, como en MARS 9115:131668): crece o se
+   achica al agregar o quitar, al salir la barra de ahorro o al quedar
+   solo «Pagando lo agregado…», siempre pegado abajo. El tope deja ver
+   el checkout arriba; si no cabe, cede el timeline, que hace scroll. */
 .oky-flow-wait.is-dash {
   z-index: 101;
-  height: min(736px, calc(100% - 64px));
+  height: auto;
+  max-height: min(736px, calc(100% - 64px));
   touch-action: pan-y;
 }
 
