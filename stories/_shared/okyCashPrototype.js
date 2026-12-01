@@ -1264,7 +1264,7 @@ function receiptStamp(at) {
   return `${String(d.getDate()).padStart(2, "0")} / ${MONTHS_SHORT[d.getMonth()]} / ${d.getFullYear()} - ${hh}:${mm}hrs (CST)`;
 }
 
-/* ── Factura de un pago de servicios (webview) ─────────────
+/* ── Recibo de un pago de servicios (webview) ─────────────
    Sigue el recibo de 7600 (102195:139643) con los datos de servicios:
    cada recibo con su cuenta, correlativo y número de transacción, el
    costo por servicio y lo cobrado. Es una página ficticia de
@@ -1480,21 +1480,21 @@ function webviewSheet(state) {
           </article>`;
   return `
     <div class="oky-webview${fresh ? " is-fresh" : ""}${invoice ? " is-invoice" : ""}" role="dialog" aria-modal="true"
-      aria-label="${invoice ? "Factura · okyapp.com" : "OKY Cash · okyapp.com"}">
+      aria-label="${invoice ? "Recibo · okyapp.com" : "OKY Cash · okyapp.com"}">
       ${statusBar()}
       <header class="oky-webview-bar">
         <button class="oky-webview-icon" data-action="close-webview" type="button" aria-label="Cerrar">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
         <div class="oky-webview-title">
-          <strong>${invoice ? "Factura" : "OKY Cash"}</strong>
-          <span><i class="fa-solid fa-lock" aria-hidden="true"></i>${invoice ? `okyapp.com/factura/${state.lastReceipt.order}` : "okyapp.com/oky-cash"}</span>
+          <strong>${invoice ? "Recibo" : "OKY Cash"}</strong>
+          <span><i class="fa-solid fa-lock" aria-hidden="true"></i>${invoice ? `okyapp.com/recibo/${state.lastReceipt.order}` : "okyapp.com/oky-cash"}</span>
         </div>
         ${
           /* En la factura, compartir (el mismo ícono de compartir del vale)
              en vez de recargar: lo que se hace con una factura es mandarla. */
           invoice
-            ? `<button class="oky-webview-icon oky-webview-share" data-action="share-invoice" type="button" aria-label="Compartir la factura"${
+            ? `<button class="oky-webview-icon oky-webview-share" data-action="share-invoice" type="button" aria-label="Compartir el recibo"${
                 phase === "ready" ? "" : " disabled"
               }>${SHARE_ICON}</button>`
             : `<button class="oky-webview-icon" data-action="reload-webview" type="button" aria-label="Recargar">
@@ -7853,7 +7853,7 @@ function payDetailSheet(state) {
             /* Con algo procesado sí hay factura: file-arrow-down la abre
                en el webview. Todo fallido no tiene. */
             !allFailed
-              ? `<button class="oky-flow-paydetail-invoice" data-action="open-invoice" type="button" aria-label="Ver factura">
+              ? `<button class="oky-flow-paydetail-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">
             <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
           </button>`
               : ""
@@ -9847,11 +9847,11 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     /* El mensaje se arma igual para la hoja nativa y la HTML. */
     let turn = Math.floor(Math.random() * SHOT_TEASERS.length);
     const name = shotRecipientName();
-    /* La factura no lleva chisme: un mensaje claro con su enlace. */
-    const link = invoice ? `https://okyapp.com/factura/${invoice}` : shotLink(id);
+    /* El recibo no lleva chisme: un mensaje claro con su enlace. */
+    const link = invoice ? `https://okyapp.com/recibo/${invoice}` : shotLink(id);
     const compose = () =>
       invoice
-        ? `Te comparto la factura de mi orden #${invoice} en OKY 🧾\n\n👉 ${link}`
+        ? `Te comparto el recibo de mi orden #${invoice} en OKY 🧾\n\n👉 ${link}`
         : SHOT_TEASERS[turn % SHOT_TEASERS.length](name, brand || "OKY", link);
 
     /* Hoja nativa: solo con pantalla táctil y Web Share con archivos. */
@@ -9930,7 +9930,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
           <div class="oky-shot-sheet-thumb"></div>
           <div class="oky-shot-sheet-meta">
             <strong>Captura de pantalla</strong>
-            <span>${invoice ? `Factura de la orden #${invoice} + enlace` : `Foto del vale${brand ? ` de ${brand}` : ""} + mensaje`}</span>
+            <span>${invoice ? `Recibo de la orden #${invoice} + enlace` : `Foto del vale${brand ? ` de ${brand}` : ""} + mensaje`}</span>
           </div>
           <button class="oky-shot-sheet-close" type="button" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
@@ -10005,7 +10005,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
           if (app === "fb") return open(`fb-messenger://share/?link=${encodeURIComponent(link)}`);
           if (app === "mail")
             return open(
-              `mailto:?subject=${encodeURIComponent(invoice ? `Factura OKY · Orden #${invoice}` : `${name}, tenés que ver esto 👀`)}&body=${enc}`,
+              `mailto:?subject=${encodeURIComponent(invoice ? `Recibo OKY · Orden #${invoice}` : `${name}, tenés que ver esto 👀`)}&body=${enc}`,
             );
           if (app === "copy") {
             try {
@@ -12374,8 +12374,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "send-photo") {
       return takeVoucherShot({ brand: el.dataset.label || "", id: el.dataset.id || "" });
     }
-    /* Compartir la factura: la misma captura y hoja de compartir del
-       vale, con su propio mensaje y el enlace a la factura. */
+    /* Compartir el recibo: la misma captura y hoja de compartir del
+       vale, con su propio mensaje y el enlace al recibo. */
     if (action === "share-invoice") {
       if (!state.lastReceipt) return;
       return takeVoucherShot({ invoice: state.lastReceipt.order });
