@@ -11089,6 +11089,102 @@ body {
   cursor: not-allowed;
 }
 
+/* ── Estatus de campaña (MARS › Pages 3.0 HOME-33…36, PDP-34…36) ──
+   Marca agotada: gris con el sello rojo «Agotado» (componente MARS
+   «Sello / Agotado», error/dark, rotado 12°). El límite por usuario
+   apaga el botón con el gris de MUI (state=disabled), no con opacidad. */
+.oky-flow-frame .btn.is-limit-reached:disabled {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.12);
+  color: rgba(0, 0, 0, 0.38);
+  box-shadow: none;
+}
+
+.tactic-offer.is-sold-out,
+.promo-strip-item.is-sold-out {
+  cursor: default;
+}
+
+.tactic-offer.is-sold-out .tactic-offer-hero,
+.tactic-offer.is-sold-out .tactic-logo-wrap,
+.promo-strip-item.is-sold-out .promo-strip-image-box img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.tactic-offer.is-sold-out .tactic-brand,
+.promo-strip-item.is-sold-out .promo-strip-brand {
+  opacity: 0.6;
+}
+
+.oky-sold-out-stamp {
+  position: absolute;
+  left: 164px;
+  top: 72px;
+  z-index: 2;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: 6px 14px;
+  border: 3px solid var(--error-dark);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--error-dark);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.promo-strip-image-box .oky-sold-out-stamp {
+  left: 50%;
+  top: 50%;
+  padding: 4px 10px;
+  border-width: 2px;
+  font-size: 15px;
+}
+
+/* Banner del carrusel que lleva a las marcas disponibles. */
+.oky-more-brands-banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 0;
+  background: var(--primary-main);
+  color: var(--white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oky-more-brands-title {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.oky-more-brands-copy {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.oky-more-brands-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  background: var(--white);
+  color: var(--primary-main);
+  font-weight: 700;
+  font-size: 14px;
+}
+
 /* Los logos de marca de las tarjetas son blancos sobre transparente
    (están hechos para la card de color), así que sobre una fila
    blanca hay que devolverles su fondo. */

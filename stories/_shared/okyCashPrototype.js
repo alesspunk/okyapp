@@ -387,6 +387,24 @@ const TODAY_CARDS = [
   { key: "ulta", photo: "promo-image-ulta.jpg" },
 ];
 
+/* Estatus de campaña de muestra, solo en /miscompras (guía 7700 › 6.1
+   y MARS › Pages 3.0 HOME-33…36, PDP-34…36). Nike y Lyft se quedan
+   normales porque cargan los flujos de compra.
+   · soldOut  → OUT_OF_STOCK: la marca en gris con el sello rojo
+     «Agotado», sin listón y sin abrir nada. Con alguna agotada, el
+     carrusel arranca con el banner «¡Hay más marcas abajo!».
+   · used     → USER_CAMPAIGN_LIMIT_REACHED: a todo color, el listón
+     dice «Ya usada» y el PDP explica el límite con el botón apagado.
+   · fewLeft  → poco inventario: el PDP avisa «¡Quedan pocas!» en la
+     barra ámbar, sin decir cuántas. */
+const CAMPAIGN_DEMO = MISCOMPRAS_ROUTE
+  ? { soldOut: new Set(["ulta", "xbox"]), used: new Set(["macys"]), fewLeft: new Set(["amazon"]) }
+  : { soldOut: new Set(), used: new Set(), fewLeft: new Set() };
+const CAMPAIGN_DEMO_NAME = "Spooky Deals";
+const CAMPAIGN_USER_LIMIT = 5;
+
+const soldOutStamp = () => `<span class="oky-sold-out-stamp" aria-hidden="true">Agotado</span>`;
+
 /* Tier del cashback. Verificado contra los dos frames de Nike:
    $200 → "Ganas 20%" naranja · $201 → "Ganas 5%" aqua.
 
@@ -2220,6 +2238,42 @@ function screenHome(state) {
   const promoStart = promoStartElapsed(state);
   const offer = ({ key, photo, rate, action }) => {
     const product = PRODUCTS[key];
+    if (CAMPAIGN_DEMO.soldOut.has(key)) {
+      return `
+        <div class="tactic-offer tactic-offer-left is-sold-out" role="img" aria-label="${product.label}, agotado">
+          <div class="tactic-offer-hero-wrap">
+            <img class="tactic-offer-hero" src="${photo}" alt="" />
+            <div class="tactic-logo-wrap tactic-logo-wrap-left">
+              <img class="tactic-logo" src="${product.art}" alt="" />
+            </div>
+            ${soldOutStamp()}
+          </div>
+          <div class="tactic-brand-row">
+            <p class="token-brand tactic-brand">${product.label}</p>
+          </div>
+        </div>
+      `;
+    }
+    if (CAMPAIGN_DEMO.used.has(key)) {
+      return `
+        <button class="tactic-offer tactic-offer-left" data-action="${action}" data-product="${key}" data-brand="${key}" type="button">
+          <div class="tactic-offer-hero-wrap">
+            <img class="tactic-offer-hero" src="${photo}" alt="${product.label}" />
+            <div class="tactic-logo-wrap tactic-logo-wrap-left">
+              <img class="tactic-logo" src="${product.art}" alt="${product.label}" />
+            </div>
+            <div class="tactic-discount-wrap tactic-discount-wrap-left">
+              <div class="discount-ribbon discount-ribbon-wrap is-tier-base">
+                <span class="discount-ribbon-text token-price-percent">Ya usada</span>
+              </div>
+            </div>
+          </div>
+          <div class="tactic-brand-row">
+            <p class="token-brand tactic-brand">${product.label}</p>
+          </div>
+        </button>
+      `;
+    }
     return `
       <button class="tactic-offer tactic-offer-left" data-action="${action}" data-product="${key}" data-brand="${key}" type="button">
         <div class="tactic-offer-hero-wrap">
@@ -2264,6 +2318,17 @@ function screenHome(state) {
      nombre debajo y, si trae rate, el chip de cashback. */
   const brandCard = (key, rate) => {
     const product = PRODUCTS[key];
+    if (CAMPAIGN_DEMO.soldOut.has(key)) {
+      return `
+        <div class="promo-strip-item oky-flow-brand-card is-sold-out" role="img" aria-label="${product.label}, agotado">
+          <span class="promo-strip-image-box">
+            <img src="${product.art}" alt="" />
+            ${soldOutStamp()}
+          </span>
+          <span class="token-brand promo-strip-brand">${product.label}</span>
+        </div>
+      `;
+    }
     return `
       <button class="promo-strip-item oky-flow-brand-card" data-action="open-pdp" data-product="${key}" type="button">
         <span class="promo-strip-image-box">
@@ -2281,6 +2346,15 @@ function screenHome(state) {
 
       <div class="oky-flow-theme-band">
         <div class="carousel-container oky-flow-banner-track">
+          ${
+            CAMPAIGN_DEMO.soldOut.size
+              ? `<button class="carousel-banner oky-more-brands-banner" data-action="scroll-to-available" type="button">
+                   <span class="oky-more-brands-title">¡Hay más marcas abajo!</span>
+                   <span class="oky-more-brands-copy">Algunas se agotaron, pero estas siguen disponibles.</span>
+                   <span class="oky-more-brands-cta">Ver marcas <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></span>
+                 </button>`
+              : ""
+          }
           <div class="carousel-banner"><img fetchpriority="high" loading="eager" decoding="async" src="oky-banner-spooky-1-lossless.webp" alt="Spooky Deals · 20% 30% 40% OFF" /></div>
           <div class="carousel-banner"><img src="oky-banner-spooky-2-lossless.webp" alt="Spooky Deals · hasta 40% OFF en experiencias" /></div>
         </div>
@@ -2417,6 +2491,9 @@ function screenPdp(state) {
   const cartItem = state.cart.find((item) => item.productKey === product.key);
   /* Ya está en el carrito, pero con otro monto: hay algo que guardar. */
   const changed = cartItem && cartItem.amount !== amount;
+  /* Estatus de campaña de muestra (solo /miscompras): ver CAMPAIGN_DEMO. */
+  const limitReached = CAMPAIGN_DEMO.used.has(product.key);
+  const fewLeft = CAMPAIGN_DEMO.fewLeft.has(product.key);
 
   return `
     ${statusBar()}
@@ -2452,11 +2529,15 @@ function screenPdp(state) {
                 <span class="middle-card-footer-end">Redemption instructions</span>
               </div>
             </div>
-            <div class="oky-flow-ribbon-slot">
-              <div class="discount-ribbon discount-ribbon-wrap ${tier.ribbon}">
-                <span class="discount-ribbon-text token-price-percent">Gana ${Math.round(tier.rate * 100)}%</span>
-              </div>
-            </div>
+            ${
+              limitReached
+                ? ""
+                : `<div class="oky-flow-ribbon-slot">
+                     <div class="discount-ribbon discount-ribbon-wrap ${tier.ribbon}">
+                       <span class="discount-ribbon-text token-price-percent">Gana ${Math.round(tier.rate * 100)}%</span>
+                     </div>
+                   </div>`
+            }
           </article>
         </section>
       </div>
@@ -2474,7 +2555,11 @@ function screenPdp(state) {
       </div>
 
       ${
-        product.legal
+        /* En /miscompras todas las gift cards de USA llevan el mismo
+           disclaimer bilingüe (MARS › Pages 3.0, PDP-01…36). */
+        MISCOMPRAS_ROUTE && product.country !== "gua"
+          ? `<div><p class="oky-flow-legal"><strong>Disclaimer:</strong> Los gift cards no se expiran y no aceptan devoluciones. Gift cards do not expire and have no returns or exchanges.</p></div>`
+          : product.legal
           ? `<div><p class="oky-flow-legal"><strong>Disponibilidad limitada</strong> Las Gift Cards con descuento especial estarán disponibles por tiempo limitado o hasta que se agote el inventario.</p></div>`
           : ""
       }
@@ -2491,7 +2576,9 @@ function screenPdp(state) {
           </div>
           <div class="summary-cta-row">
             ${
-              cartItem && !changed
+              limitReached
+                ? `<button class="btn btn-primary summary-btn is-limit-reached" type="button" disabled>Llegaste al límite</button>`
+                : cartItem && !changed
                 ? `<button class="btn btn-primary summary-btn" data-action="open-cart" type="button">Ver carrito</button>`
                 : `<button class="btn btn-primary summary-btn" data-action="add-to-cart" data-product="${product.key}"
                      type="button" ${amount > 0 ? "" : "disabled"}>
@@ -2503,7 +2590,14 @@ function screenPdp(state) {
       </div>
     </div>
 
-    ${savingBar(cashback, tier, (v) => `Gana <strong>${v}</strong> de <strong>OKY Cash</strong>`, {
+    ${
+      limitReached
+        ? savingBar(0, { bar: "is-tier-promo" }, () =>
+            `Ya enviaste <strong>${CAMPAIGN_USER_LIMIT} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
+        : fewLeft
+        ? savingBar(0, { bar: "is-tier-promo" }, () =>
+            `¡Quedan pocas! <strong>Gana ${Math.round(tier.rate * 100)}%</strong> en <strong>OKY Cash</strong>`, { info: true })
+        : savingBar(cashback, tier, (v) => `Gana <strong>${v}</strong> de <strong>OKY Cash</strong>`, {
       /* El ribbon de arriba solo cambia de mostaza a aqua; el aviso de
          que la promo venció lo da la barra, que es donde el ojo está
          cuando se mira el monto. */
@@ -10595,6 +10689,37 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (!el || el.disabled) return;
     const action = el.dataset.action;
 
+    /* Banner «¡Hay más marcas abajo!»: baja hasta las marcas que siguen
+       disponibles (Geeky Deals), sin cambiar de pantalla. */
+    if (action === "scroll-to-available") {
+      const scroll = root.querySelector(".oky-flow-scroll");
+      const target = root.querySelector(".oky-flow-deals");
+      if (!scroll || !target) return;
+      /* La cabecera es sticky y se encoge al bajar: se mide contra su
+         borde inferior y, al terminar el scroll, se corrige con la
+         altura que quedó. */
+      /* Al colapsar, la cabecera vuelve a pintar la pantalla: por eso
+         cada medida busca los nodos de nuevo. */
+      const gap = () => {
+        const sc = root.querySelector(".oky-flow-scroll");
+        const tg = root.querySelector(".oky-flow-deals");
+        const header = root.querySelector(".oky-flow-home > .discovery-header-organism");
+        if (!sc || !tg) return { sc, d: 0 };
+        const zoom = sc.getBoundingClientRect().height / sc.offsetHeight || 1;
+        const edge = header ? header.getBoundingClientRect().bottom : sc.getBoundingClientRect().top;
+        return { sc, d: (tg.getBoundingClientRect().top - edge) / zoom - 8 };
+      };
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scroll.scrollTo({ top: scroll.scrollTop + gap().d, behavior: reduce ? "auto" : "smooth" });
+      [reduce ? 60 : 650, reduce ? 200 : 1000].forEach((ms) =>
+        setTimeout(() => {
+          const { sc, d } = gap();
+          if (sc && Math.abs(d) > 4) sc.scrollTo({ top: sc.scrollTop + d, behavior: "auto" });
+        }, ms),
+      );
+      return;
+    }
+
     if (action === "reset") {
       /* Vuelve a cero: saldo, carrito, compras, historial y el reloj
          de la promo, que arranca de nuevo con sus dos minutos. */
@@ -12472,7 +12597,10 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
         ribbon.querySelector(".discount-ribbon-text").textContent = `Gana ${Math.round(tier.rate * 100)}%`;
       }
 
-      const bar = root.querySelector(".saving-bar");
+      /* Con estatus de campaña de muestra («Ya enviaste 5 de 5» o
+         «¡Quedan pocas!») la barra no cuenta el cashback: no se toca. */
+      const campaignBar = CAMPAIGN_DEMO.used.has(product.key) || CAMPAIGN_DEMO.fewLeft.has(product.key);
+      const bar = campaignBar ? null : root.querySelector(".saving-bar");
       if (bar) {
         const promoTier = tier.bar === "is-tier-promo";
         if (retier) {
