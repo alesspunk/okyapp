@@ -415,12 +415,9 @@ const CAMPAIGN_DEMO = MISCOMPRAS_ROUTE
       soldOut: new Set(AGOTADO_TOTAL ? ["nike", "lyft", "macys", "ulta", "ebay"] : ["ulta", "ebay"]),
       used: new Set(["xbox"]),
       fewLeft: new Set(["amazon"]),
-      /* Límite por usuario antes de llegar: el PDP avisa cuántos le
-         quedan («Te quedan 2 de 5»), con el listón y el botón normales. */
-      remaining: new Map([["macys", 2]]),
       banner: AGOTADO_TOTAL,
     }
-  : { soldOut: new Set(), used: new Set(), fewLeft: new Set(), remaining: new Map(), banner: false };
+  : { soldOut: new Set(), used: new Set(), fewLeft: new Set(), banner: false };
 const CAMPAIGN_DEMO_NAME = "Spooky Deals";
 const CAMPAIGN_USER_LIMIT = 5;
 
@@ -2530,7 +2527,6 @@ function screenPdp(state) {
   /* Estatus de campaña de muestra (solo /miscompras): ver CAMPAIGN_DEMO. */
   const limitReached = CAMPAIGN_DEMO.used.has(product.key);
   const fewLeft = CAMPAIGN_DEMO.fewLeft.has(product.key);
-  const usesLeft = CAMPAIGN_DEMO.remaining.get(product.key);
 
   return `
     ${statusBar()}
@@ -2629,9 +2625,6 @@ function screenPdp(state) {
       limitReached
         ? savingBar(0, { bar: "is-tier-promo" }, () =>
             `Ya enviaste <strong>${CAMPAIGN_USER_LIMIT} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
-        : usesLeft != null
-        ? savingBar(0, { bar: "is-tier-promo" }, () =>
-            `Te quedan <strong>${usesLeft} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
         : fewLeft
         ? savingBar(0, { bar: "is-tier-promo" }, () =>
             `¡Quedan pocas! <strong>Gana ${Math.round(tier.rate * 100)}%</strong> en <strong>OKY Cash</strong>`, { info: true })
@@ -12632,8 +12625,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
 
       /* Con estatus de campaña de muestra («Ya enviaste 5 de 5» o
          «¡Quedan pocas!») la barra no cuenta el cashback: no se toca. */
-      const campaignBar =
-        CAMPAIGN_DEMO.used.has(product.key) || CAMPAIGN_DEMO.fewLeft.has(product.key) || CAMPAIGN_DEMO.remaining.has(product.key);
+      const campaignBar = CAMPAIGN_DEMO.used.has(product.key) || CAMPAIGN_DEMO.fewLeft.has(product.key);
       const bar = campaignBar ? null : root.querySelector(".saving-bar");
       if (bar) {
         const promoTier = tier.bar === "is-tier-promo";
