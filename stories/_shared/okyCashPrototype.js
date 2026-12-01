@@ -7115,7 +7115,7 @@ const GUA_TILES_ANCHOR = `<section class="mockup-block mockup-left-tiles-block"`
 function guaPagosDelMes(state) {
   const accounts = svcActive(state).filter((a) => svcStatus(state, a.corr).kind === "due");
   if (!accounts.length) return "";
-  return `<div class="oky-flow-svc-reminders oky-flow-gua-pagosmes">${svcReminderCarousel(state, accounts, { label: "Pagos del mes" })}</div>`;
+  return `<div class="oky-flow-svc-reminders oky-flow-gua-pagosmes">${svcReminderCarousel(state, accounts, { label: "Pagos del mes", menu: false })}</div>`;
 }
 
 function screenHomeGua(state) {
@@ -7437,8 +7437,9 @@ const SVC_CYCLE = 30;
 const SVC_CORR_RE = /^\d{10}$/;
 /* Lo que tarda la consulta en el prototipo. */
 const SVC_LOADING_MS = 1800;
-/* Pagos que asoman en cada grupo antes de «Ver todos». */
-const SVC_PEEK = 3;
+/* Pagos que asoman en cada grupo antes de «Ver más»: tres enteros y el
+   cuarto a medias, desvanecido, que es lo que dice que hay más. */
+const SVC_PEEK = 4;
 
 /* Tres cuentas de EEGSA con su historial mensual (lo más reciente
    primero). `ago` son los días desde el último pago; el contacto es el
@@ -7661,7 +7662,7 @@ function svcFilterLabel(state) {
    Se pinta con el mismo renderer de Storybook y aquí solo se le cuelgan
    las acciones. El CTA es el del componente, «Ver saldo», y consulta
    solo: ya no hay «Ver detalle» → «Consultar». */
-function svcReminderData(state, acc, { mini = false } = {}) {
+function svcReminderData(state, acc, { mini = false, menu = true } = {}) {
   const st = svcStatus(state, acc.corr);
   const last = st.last;
   const base = findReminderCard(mini ? "Molecule/Reminder Card/Mini" : "Molecule/Reminder Card/With Brand");
@@ -7676,8 +7677,10 @@ function svcReminderData(state, acc, { mini = false } = {}) {
          todos los recordatorios son suyos; el espacio queda para el
          nombre y el monto. */
       brand: null,
-      ctaLabel: acc.reminder ? "Ver saldo" : "Activar",
-      showMenu: acc.reminder,
+      /* «Ver más» en todos los mini recordatorios: lleva a la consulta. */
+      ctaLabel: acc.reminder ? "Ver más" : "Activar",
+      /* En «Pagos del mes» del home de GUA va sin ⋮. */
+      showMenu: acc.reminder && menu,
       showCta: true,
     };
   }
@@ -7723,11 +7726,11 @@ function svcReminderCard(state, acc) {
 }
 
 /* Carrusel de recordatorios (99105:14130), el organismo de Storybook. */
-function svcReminderCarousel(state, accounts, { label = "Recordatorios" } = {}) {
+function svcReminderCarousel(state, accounts, { label = "Recordatorios", menu = true } = {}) {
   if (!accounts.length) return "";
   let html = svcWire(
     /* En la pantalla de la marca va la Mini: una fila, menos alto. */
-    renderReminderCarousel(accounts.map((acc) => svcReminderData(state, acc, { mini: true })), { label }),
+    renderReminderCarousel(accounts.map((acc) => svcReminderData(state, acc, { mini: true, menu })), { label }),
     accounts,
   );
   /* Con un solo recordatorio no hay a dónde moverse: fuera los puntos. */
@@ -7912,33 +7915,6 @@ function svcBrandItem({ label = "EEGSA", art = PRODUCTS.eegsa.art } = {}) {
 
 /* Fila de pago hecho: la History Card «Service Payment» (99105:47460).
    Toda la fila consulta el saldo de ese número (99105:13972). */
-function svcPaymentRow(p, { byDate = false, alias = "", provider = "eegsa" } = {}) {
-  const brand = PRODUCTS[provider] || PRODUCTS.eegsa;
-  return `
-    <div class="oky-flow-svc-pay" data-action="svc-consult" data-corr="${p.corr}" role="button" tabindex="0"
-      aria-label="Pago del ${stamp(p.ago)} por ${quetzalOf(p.q)}. Consultar el saldo de ${p.corr}">
-      ${renderHistoryCard({
-        key: "service-payment",
-        id: "99105:13972",
-        layout: "row",
-        /* History Card / Servicio, Avatar=Logo: el logo del proveedor a la
-           izquierda, como los ítems de una orden; el ícono de la categoría
-           va en el encabezado del grupo. */
-        icon: { logo: brand.art, alt: brand.label },
-        date: stamp(p.ago),
-        amount: money(toUsd(p.q) + SERVICE_FEE_UNIT),
-        meta: {
-          type: "brand",
-          /* Por número, la cuenta ya va de encabezado; por fecha, se dice
-             de quién es el pago por su nombre, no por su número. */
-          brand: byDate ? escapeHtml(alias || `#${p.corr}`) : brand.label,
-          secondaryAmount: quetzalOf(p.q).replace(".00", ""),
-        },
-      })}
-    </div>
-  `;
-}
-
 function svcActivity(state) {
   const list = svcFiltered(state);
   if (!list.length) {
@@ -7978,11 +7954,11 @@ function svcActivity(state) {
       return rank(a.corr) === 0 ? recent(b) - recent(a) : recent(a) - recent(b);
     });
   }
-  /* Acordeón libre: cada grupo se abre y se cierra por su cuenta. Al
-     entrar (o al cambiar el filtro) arranca abierto solo el primero.
-     De cada uno asoman 3 pagos; el tercero se desvanece para decir que
-     hay más, y «Ver todos (N)» trae el resto de una vez. */
-  const openLabels = state.svc.openGroup == null ? [groups[0].label] : state.svc.openGroup;
+  /* Acordeón: todos arrancan cerrados y se abre uno a la vez. Con «Ver
+     pagos de este número» hay un solo grupo y ese va abierto. De cada
+     uno asoman 3 pagos y medio; el cuarto se desvanece para decir que
+     hay más, y «Ver más» trae el resto de una vez. */
+  const openLabels = state.svc.openGroup == null ? (state.svc.filter.corr ? [groups[0].label] : []) : state.svc.openGroup;
   return groups
     .map((g) => {
       const open = openLabels.includes(g.label);
@@ -7990,58 +7966,76 @@ function svcActivity(state) {
       const all = !!state.svc.filter.corr || state.svc.shown[g.label] === "all";
       const visible = all ? g.items : g.items.slice(0, SVC_PEEK);
       const more = !state.svc.filter.corr && g.items.length > SVC_PEEK;
+      /* Cada grupo es una History Card / Orden de servicio (MARS · Pages
+         3.0 · PSV): encabezado con el ícono 3D de la categoría (o el
+         calendario, por fecha), el nombre y el número; abierto, la línea
+         punteada y cada pago como un ítem: logo del proveedor, fecha,
+         montos, «Pagado» y ⋮. Cerrado, solo el encabezado con chevron. */
+      const acc = state.svc.accounts[g.corr] || {};
+      const brandOf = (p) => PRODUCTS[svcProviderOf(state.svc.accounts[p.corr])] || PRODUCTS.eegsa;
+      const item = (p) => {
+        const brand = brandOf(p);
+        const who = byDate ? ` · ${escapeHtml((state.svc.accounts[p.corr] || {}).alias || `#${p.corr}`)}` : "";
+        return `
+          <div class="history-card-item oky-flow-svc-pay" data-action="svc-consult" data-corr="${p.corr}" role="button" tabindex="0"
+            aria-label="Pago del ${stamp(p.ago)} por ${quetzalOf(p.q)}. Consultar el saldo de ${p.corr}">
+            <span class="history-card-item-logo"><img src="${brand.art}" alt="${brand.label}" /></span>
+            <div class="history-card-item-text">
+              <p class="history-card-item-brand">${stamp(p.ago)}${who}</p>
+              <p class="history-card-item-product">${money(toUsd(p.q) + SERVICE_FEE_UNIT)} · ${quetzalOf(p.q).replace(".00", "")}</p>
+            </div>
+            <span class="history-card-chip is-success">Pagado</span>
+            <button class="history-card-order-action is-menu" data-action="svc-menu" data-corr="${p.corr}" type="button"
+              aria-label="Opciones del pago del ${stamp(p.ago)}">
+              <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+            </button>
+          </div>
+        `;
+      };
       return `
       <div class="oky-flow-history-group oky-flow-svc-group">
-        <button class="oky-flow-section-head is-tappable oky-flow-svc-group-head" data-action="svc-toggle-group"
-          data-group="${g.label}" type="button" aria-expanded="${open}">
-          <span class="oky-flow-section-head-label oky-flow-history-label">
+        <article class="history-card-molecule is-order oky-flow-svc-order${open ? " is-open" : ""}">
+          <button class="history-card-order-head oky-flow-svc-order-head" data-action="svc-toggle-group"
+            data-group="${g.label}" type="button" aria-expanded="${open}">
             ${
-              /* Por fecha, el calendario. Por número, el ícono 3D de la
-                 categoría (foco morado o gota de agua), como el avatar de
-                 servicio de History Card / Orden; cada pago lleva el logo. */
               byDate
-                ? `<i class="fa-regular fa-calendar" aria-hidden="true"></i>`
-                : `<span class="oky-flow-svc-group-emoji" aria-hidden="true"><img class="oky-flow-svc-group-icon" src="${
-                    SVC_LOADING_ART[svcProviderOf(state.svc.accounts[g.corr])] || SVC_LOADING_ART.eegsa
+                ? `<span class="oky-flow-svc-order-avatar is-date" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>`
+                : `<span class="oky-flow-svc-order-avatar" aria-hidden="true"><img src="${
+                    SVC_LOADING_ART[svcProviderOf(acc)] || SVC_LOADING_ART.eegsa
                   }" alt="" /></span>`
-            }${
-              byDate
-                ? g.label
-                : /* El nombre es lo que se reconoce; el número, debajo. */
-                  `<span class="oky-flow-svc-group-title">
-                    <span class="oky-flow-svc-group-name">${escapeHtml((state.svc.accounts[g.corr] || {}).alias || g.label)}</span>
-                    <span class="oky-flow-svc-group-corr">${g.label}</span>
-                  </span>`
             }
-          </span>
-          <span class="oky-flow-section-head-meta">
-            <span class="oky-flow-section-count">(${g.items.length})</span>
-            <i class="fa-solid fa-chevron-down oky-flow-section-caret" aria-hidden="true"></i>
-          </span>
-        </button>
-        <div class="oky-flow-section-body ${open ? "" : "is-collapsed"}">
-          <div>
-            <div class="oky-flow-svc-group-list${more && !all ? " is-peek" : ""}${all && state.svc.justOpened === g.label ? " is-revealed" : ""}">
-              ${visible.map((p) => svcPaymentRow(p, { byDate, alias: (state.svc.accounts[p.corr] || {}).alias, provider: svcProviderOf(state.svc.accounts[p.corr]) })).join("")}
+            <span class="history-card-order-titles">
+              <span class="history-card-date">${byDate ? g.label : escapeHtml(acc.alias || g.label)}</span>
+              ${byDate ? "" : `<span class="history-card-note">${g.label}</span>`}
+            </span>
+            <span class="oky-flow-svc-order-count">(${g.items.length})</span>
+            <i class="fa-solid ${open ? "fa-chevron-down" : "fa-chevron-right"} oky-flow-svc-order-caret" aria-hidden="true"></i>
+          </button>
+          <div class="oky-flow-section-body ${open ? "" : "is-collapsed"}">
+            <div>
+              <hr class="history-card-divider" />
+              <div class="history-card-items oky-flow-svc-group-list${more && !all ? " is-peek" : ""}${all && state.svc.justOpened === g.label ? " is-revealed" : ""}">
+                ${visible.map(item).join("")}
+              </div>
+              ${
+                more
+                  ? `<div class="oky-flow-stack-more oky-flow-svc-more${all ? " is-all" : ""}">
+                      ${
+                        all
+                          ? `<button class="btn btn-outlined btn-small" data-action="svc-less" data-group="${g.label}" type="button">
+                              Ver menos
+                            </button>`
+                          : `<button class="btn btn-primary btn-small" data-action="svc-more" data-group="${g.label}" type="button"
+                              aria-label="Ver más pagos de ${g.label} (${g.items.length} en total)">
+                              Ver más
+                            </button>`
+                      }
+                    </div>`
+                  : ""
+              }
             </div>
-            ${
-              more
-                ? `<div class="oky-flow-stack-more oky-flow-svc-more${all ? " is-all" : ""}">
-                    ${
-                      all
-                        ? `<button class="btn btn-outlined btn-small" data-action="svc-less" data-group="${g.label}" type="button">
-                            Ver menos
-                          </button>`
-                        : `<button class="btn btn-primary btn-small" data-action="svc-more" data-group="${g.label}" type="button"
-                            aria-label="Ver todos los pagos de ${g.label} (${g.items.length})">
-                            Ver todos (${g.items.length})
-                          </button>`
-                    }
-                  </div>`
-                : ""
-            }
           </div>
-        </div>
+        </article>
       </div>
     `;
     })
@@ -11730,10 +11724,10 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "svc-toggle-group") {
       const group = el.dataset.group;
       const firstHead = root.querySelector("[data-action='svc-toggle-group']");
-      const current = state.svc.openGroup == null ? (firstHead ? [firstHead.dataset.group] : []) : state.svc.openGroup;
-      /* Cada grupo se abre y se cierra por su cuenta; los demás se
-         quedan como estaban. */
-      state.svc.openGroup = current.includes(group) ? current.filter((g) => g !== group) : [...current, group];
+      const current =
+        state.svc.openGroup == null ? (state.svc.filter.corr && firstHead ? [firstHead.dataset.group] : []) : state.svc.openGroup;
+      /* Uno abierto a la vez: abrir un grupo cierra el que estaba abierto. */
+      state.svc.openGroup = current.includes(group) ? [] : [group];
       return render({ keepScroll: true });
     }
 

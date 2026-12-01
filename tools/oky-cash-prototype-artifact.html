@@ -21980,13 +21980,13 @@ button.carrusel-dot:focus-visible {
 }
 
 /* Los que llegan con «Ver todos» entran con un fundido corto. */
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 3) {
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 4) {
   animation: oky-flow-svc-reveal 260ms ease-out both;
 }
 
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(4) { animation-delay: 30ms; }
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(5) { animation-delay: 60ms; }
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 6) { animation-delay: 90ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(5) { animation-delay: 30ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(6) { animation-delay: 60ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 7) { animation-delay: 90ms; }
 
 @keyframes oky-flow-svc-reveal {
   from { opacity: 0; transform: translateY(-6px); }
@@ -22392,6 +22392,165 @@ button.carrusel-dot:focus-visible {
 .oky-flow-gua-pagosmes {
   margin-top: 0;
   margin-bottom: 8px;
+}
+
+/* ── Actividad del proveedor como History Card / Orden ──────────────
+   MARS · Pages 3.0 · Pagos a servicios (PSV): cada número es una card
+   de orden de servicio. Encabezado con el ícono 3D de la categoría,
+   nombre y número, conteo y chevron; abierta, la línea punteada y un
+   ítem por pago (logo 64×40, fecha, montos, «Pagado» y ⋮). */
+.oky-flow-svc-activity {
+  gap: 12px;
+}
+
+.oky-flow-svc-order.history-card-molecule {
+  width: 100%;
+}
+
+.oky-flow-svc-order:not(.is-open) {
+  padding-bottom: 0;
+}
+
+.oky-flow-svc-order .history-card-order-head {
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oky-flow-svc-order .history-card-order-head:focus-visible {
+  outline: 2px solid var(--primary-main);
+  outline-offset: -2px;
+  border-radius: 20px;
+}
+
+.oky-flow-svc-order-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oky-flow-svc-order-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.oky-flow-svc-order-avatar.is-date {
+  border-radius: 50%;
+  background: var(--avatar-contact-bg);
+  color: var(--primary-base);
+  font-size: 18px;
+}
+
+.oky-flow-svc-order .history-card-order-titles {
+  flex: 1 1 auto;
+}
+
+.oky-flow-svc-order .history-card-order-titles .history-card-date {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--primary-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oky-flow-svc-order .history-card-order-titles .history-card-note {
+  display: block;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.oky-flow-svc-order-count {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--disable-text);
+}
+
+.oky-flow-svc-order-caret {
+  flex: 0 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--primary-base);
+}
+
+.oky-flow-svc-order .oky-flow-svc-group-list {
+  gap: 4px;
+  padding: 0 0 4px;
+}
+
+.oky-flow-svc-order .history-card-item {
+  padding: 6px 4px 6px 16px;
+  border-radius: 0;
+}
+
+.oky-flow-svc-order .history-card-item-logo {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 40px;
+  aspect-ratio: auto;
+}
+
+.oky-flow-svc-order .history-card-item-logo img {
+  object-fit: contain;
+}
+
+.oky-flow-svc-order .history-card-item .history-card-chip {
+  margin-left: auto;
+}
+
+.oky-flow-svc-order .oky-flow-svc-more {
+  padding-bottom: 8px;
+}
+
+/* Home de GUA: «Explora» (pastilla de saldo) y «Ver más» (Pagos del mes)
+   son el mismo botón en dos colores: misma medida, misma píldora y el
+   mismo margen derecho, para que queden alineados uno sobre el otro. */
+/* La pastilla de saldo deja 16px a cada lado, igual que las mini. */
+.oky-flow-guahome .oky-flow-cash-strip {
+  width: calc(100% - 32px);
+  margin-left: 16px;
+  margin-right: 16px;
+  padding-right: 12px;
+}
+
+/* La mini tiene 1px de borde: 11px de padding dejan el botón en el
+   mismo borde derecho que «Explora». */
+.oky-flow-gua-pagosmes .reminder-card-molecule.is-mini {
+  padding-right: 11px;
+}
+
+.oky-flow-guahome .oky-flow-cash-strip .btn,
+.oky-flow-gua-pagosmes .reminder-card-molecule.is-mini .reminder-card-cta {
+  flex: 0 0 96px;
+  width: 96px;
+  height: 40px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.oky-flow-guahome .oky-flow-cash-strip .btn {
+  border: 1px solid var(--primary-base);
 }
 
 @font-face {
@@ -26034,7 +26193,7 @@ const REMINDER_CARD_VARIANTS = [
     id: "",
     title: "Electricidad de Daniel Paz",
     body: "Hace 27 días · Q302.00",
-    ctaLabel: "Ver saldo",
+    ctaLabel: "Ver más",
     brand: {
       src: "data:image/png;base64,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",
       alt: "EEGSA",
@@ -33418,7 +33577,7 @@ const GUA_TILES_ANCHOR = `<section class="mockup-block mockup-left-tiles-block"`
 function guaPagosDelMes(state) {
   const accounts = svcActive(state).filter((a) => svcStatus(state, a.corr).kind === "due");
   if (!accounts.length) return "";
-  return `<div class="oky-flow-svc-reminders oky-flow-gua-pagosmes">${svcReminderCarousel(state, accounts, { label: "Pagos del mes" })}</div>`;
+  return `<div class="oky-flow-svc-reminders oky-flow-gua-pagosmes">${svcReminderCarousel(state, accounts, { label: "Pagos del mes", menu: false })}</div>`;
 }
 
 function screenHomeGua(state) {
@@ -33740,8 +33899,9 @@ const SVC_CYCLE = 30;
 const SVC_CORR_RE = /^\d{10}$/;
 /* Lo que tarda la consulta en el prototipo. */
 const SVC_LOADING_MS = 1800;
-/* Pagos que asoman en cada grupo antes de «Ver todos». */
-const SVC_PEEK = 3;
+/* Pagos que asoman en cada grupo antes de «Ver más»: tres enteros y el
+   cuarto a medias, desvanecido, que es lo que dice que hay más. */
+const SVC_PEEK = 4;
 
 /* Tres cuentas de EEGSA con su historial mensual (lo más reciente
    primero). `ago` son los días desde el último pago; el contacto es el
@@ -33964,7 +34124,7 @@ function svcFilterLabel(state) {
    Se pinta con el mismo renderer de Storybook y aquí solo se le cuelgan
    las acciones. El CTA es el del componente, «Ver saldo», y consulta
    solo: ya no hay «Ver detalle» → «Consultar». */
-function svcReminderData(state, acc, { mini = false } = {}) {
+function svcReminderData(state, acc, { mini = false, menu = true } = {}) {
   const st = svcStatus(state, acc.corr);
   const last = st.last;
   const base = findReminderCard(mini ? "Molecule/Reminder Card/Mini" : "Molecule/Reminder Card/With Brand");
@@ -33979,8 +34139,10 @@ function svcReminderData(state, acc, { mini = false } = {}) {
          todos los recordatorios son suyos; el espacio queda para el
          nombre y el monto. */
       brand: null,
-      ctaLabel: acc.reminder ? "Ver saldo" : "Activar",
-      showMenu: acc.reminder,
+      /* «Ver más» en todos los mini recordatorios: lleva a la consulta. */
+      ctaLabel: acc.reminder ? "Ver más" : "Activar",
+      /* En «Pagos del mes» del home de GUA va sin ⋮. */
+      showMenu: acc.reminder && menu,
       showCta: true,
     };
   }
@@ -34026,11 +34188,11 @@ function svcReminderCard(state, acc) {
 }
 
 /* Carrusel de recordatorios (99105:14130), el organismo de Storybook. */
-function svcReminderCarousel(state, accounts, { label = "Recordatorios" } = {}) {
+function svcReminderCarousel(state, accounts, { label = "Recordatorios", menu = true } = {}) {
   if (!accounts.length) return "";
   let html = svcWire(
     /* En la pantalla de la marca va la Mini: una fila, menos alto. */
-    renderReminderCarousel(accounts.map((acc) => svcReminderData(state, acc, { mini: true })), { label }),
+    renderReminderCarousel(accounts.map((acc) => svcReminderData(state, acc, { mini: true, menu })), { label }),
     accounts,
   );
   /* Con un solo recordatorio no hay a dónde moverse: fuera los puntos. */
@@ -34215,33 +34377,6 @@ function svcBrandItem({ label = "EEGSA", art = PRODUCTS.eegsa.art } = {}) {
 
 /* Fila de pago hecho: la History Card «Service Payment» (99105:47460).
    Toda la fila consulta el saldo de ese número (99105:13972). */
-function svcPaymentRow(p, { byDate = false, alias = "", provider = "eegsa" } = {}) {
-  const brand = PRODUCTS[provider] || PRODUCTS.eegsa;
-  return `
-    <div class="oky-flow-svc-pay" data-action="svc-consult" data-corr="${p.corr}" role="button" tabindex="0"
-      aria-label="Pago del ${stamp(p.ago)} por ${quetzalOf(p.q)}. Consultar el saldo de ${p.corr}">
-      ${renderHistoryCard({
-        key: "service-payment",
-        id: "99105:13972",
-        layout: "row",
-        /* History Card / Servicio, Avatar=Logo: el logo del proveedor a la
-           izquierda, como los ítems de una orden; el ícono de la categoría
-           va en el encabezado del grupo. */
-        icon: { logo: brand.art, alt: brand.label },
-        date: stamp(p.ago),
-        amount: money(toUsd(p.q) + SERVICE_FEE_UNIT),
-        meta: {
-          type: "brand",
-          /* Por número, la cuenta ya va de encabezado; por fecha, se dice
-             de quién es el pago por su nombre, no por su número. */
-          brand: byDate ? escapeHtml(alias || `#${p.corr}`) : brand.label,
-          secondaryAmount: quetzalOf(p.q).replace(".00", ""),
-        },
-      })}
-    </div>
-  `;
-}
-
 function svcActivity(state) {
   const list = svcFiltered(state);
   if (!list.length) {
@@ -34281,11 +34416,11 @@ function svcActivity(state) {
       return rank(a.corr) === 0 ? recent(b) - recent(a) : recent(a) - recent(b);
     });
   }
-  /* Acordeón libre: cada grupo se abre y se cierra por su cuenta. Al
-     entrar (o al cambiar el filtro) arranca abierto solo el primero.
-     De cada uno asoman 3 pagos; el tercero se desvanece para decir que
-     hay más, y «Ver todos (N)» trae el resto de una vez. */
-  const openLabels = state.svc.openGroup == null ? [groups[0].label] : state.svc.openGroup;
+  /* Acordeón: todos arrancan cerrados y se abre uno a la vez. Con «Ver
+     pagos de este número» hay un solo grupo y ese va abierto. De cada
+     uno asoman 3 pagos y medio; el cuarto se desvanece para decir que
+     hay más, y «Ver más» trae el resto de una vez. */
+  const openLabels = state.svc.openGroup == null ? (state.svc.filter.corr ? [groups[0].label] : []) : state.svc.openGroup;
   return groups
     .map((g) => {
       const open = openLabels.includes(g.label);
@@ -34293,58 +34428,76 @@ function svcActivity(state) {
       const all = !!state.svc.filter.corr || state.svc.shown[g.label] === "all";
       const visible = all ? g.items : g.items.slice(0, SVC_PEEK);
       const more = !state.svc.filter.corr && g.items.length > SVC_PEEK;
+      /* Cada grupo es una History Card / Orden de servicio (MARS · Pages
+         3.0 · PSV): encabezado con el ícono 3D de la categoría (o el
+         calendario, por fecha), el nombre y el número; abierto, la línea
+         punteada y cada pago como un ítem: logo del proveedor, fecha,
+         montos, «Pagado» y ⋮. Cerrado, solo el encabezado con chevron. */
+      const acc = state.svc.accounts[g.corr] || {};
+      const brandOf = (p) => PRODUCTS[svcProviderOf(state.svc.accounts[p.corr])] || PRODUCTS.eegsa;
+      const item = (p) => {
+        const brand = brandOf(p);
+        const who = byDate ? ` · ${escapeHtml((state.svc.accounts[p.corr] || {}).alias || `#${p.corr}`)}` : "";
+        return `
+          <div class="history-card-item oky-flow-svc-pay" data-action="svc-consult" data-corr="${p.corr}" role="button" tabindex="0"
+            aria-label="Pago del ${stamp(p.ago)} por ${quetzalOf(p.q)}. Consultar el saldo de ${p.corr}">
+            <span class="history-card-item-logo"><img src="${brand.art}" alt="${brand.label}" /></span>
+            <div class="history-card-item-text">
+              <p class="history-card-item-brand">${stamp(p.ago)}${who}</p>
+              <p class="history-card-item-product">${money(toUsd(p.q) + SERVICE_FEE_UNIT)} · ${quetzalOf(p.q).replace(".00", "")}</p>
+            </div>
+            <span class="history-card-chip is-success">Pagado</span>
+            <button class="history-card-order-action is-menu" data-action="svc-menu" data-corr="${p.corr}" type="button"
+              aria-label="Opciones del pago del ${stamp(p.ago)}">
+              <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+            </button>
+          </div>
+        `;
+      };
       return `
       <div class="oky-flow-history-group oky-flow-svc-group">
-        <button class="oky-flow-section-head is-tappable oky-flow-svc-group-head" data-action="svc-toggle-group"
-          data-group="${g.label}" type="button" aria-expanded="${open}">
-          <span class="oky-flow-section-head-label oky-flow-history-label">
+        <article class="history-card-molecule is-order oky-flow-svc-order${open ? " is-open" : ""}">
+          <button class="history-card-order-head oky-flow-svc-order-head" data-action="svc-toggle-group"
+            data-group="${g.label}" type="button" aria-expanded="${open}">
             ${
-              /* Por fecha, el calendario. Por número, el ícono 3D de la
-                 categoría (foco morado o gota de agua), como el avatar de
-                 servicio de History Card / Orden; cada pago lleva el logo. */
               byDate
-                ? `<i class="fa-regular fa-calendar" aria-hidden="true"></i>`
-                : `<span class="oky-flow-svc-group-emoji" aria-hidden="true"><img class="oky-flow-svc-group-icon" src="${
-                    SVC_LOADING_ART[svcProviderOf(state.svc.accounts[g.corr])] || SVC_LOADING_ART.eegsa
+                ? `<span class="oky-flow-svc-order-avatar is-date" aria-hidden="true"><i class="fa-regular fa-calendar"></i></span>`
+                : `<span class="oky-flow-svc-order-avatar" aria-hidden="true"><img src="${
+                    SVC_LOADING_ART[svcProviderOf(acc)] || SVC_LOADING_ART.eegsa
                   }" alt="" /></span>`
-            }${
-              byDate
-                ? g.label
-                : /* El nombre es lo que se reconoce; el número, debajo. */
-                  `<span class="oky-flow-svc-group-title">
-                    <span class="oky-flow-svc-group-name">${escapeHtml((state.svc.accounts[g.corr] || {}).alias || g.label)}</span>
-                    <span class="oky-flow-svc-group-corr">${g.label}</span>
-                  </span>`
             }
-          </span>
-          <span class="oky-flow-section-head-meta">
-            <span class="oky-flow-section-count">(${g.items.length})</span>
-            <i class="fa-solid fa-chevron-down oky-flow-section-caret" aria-hidden="true"></i>
-          </span>
-        </button>
-        <div class="oky-flow-section-body ${open ? "" : "is-collapsed"}">
-          <div>
-            <div class="oky-flow-svc-group-list${more && !all ? " is-peek" : ""}${all && state.svc.justOpened === g.label ? " is-revealed" : ""}">
-              ${visible.map((p) => svcPaymentRow(p, { byDate, alias: (state.svc.accounts[p.corr] || {}).alias, provider: svcProviderOf(state.svc.accounts[p.corr]) })).join("")}
+            <span class="history-card-order-titles">
+              <span class="history-card-date">${byDate ? g.label : escapeHtml(acc.alias || g.label)}</span>
+              ${byDate ? "" : `<span class="history-card-note">${g.label}</span>`}
+            </span>
+            <span class="oky-flow-svc-order-count">(${g.items.length})</span>
+            <i class="fa-solid ${open ? "fa-chevron-down" : "fa-chevron-right"} oky-flow-svc-order-caret" aria-hidden="true"></i>
+          </button>
+          <div class="oky-flow-section-body ${open ? "" : "is-collapsed"}">
+            <div>
+              <hr class="history-card-divider" />
+              <div class="history-card-items oky-flow-svc-group-list${more && !all ? " is-peek" : ""}${all && state.svc.justOpened === g.label ? " is-revealed" : ""}">
+                ${visible.map(item).join("")}
+              </div>
+              ${
+                more
+                  ? `<div class="oky-flow-stack-more oky-flow-svc-more${all ? " is-all" : ""}">
+                      ${
+                        all
+                          ? `<button class="btn btn-outlined btn-small" data-action="svc-less" data-group="${g.label}" type="button">
+                              Ver menos
+                            </button>`
+                          : `<button class="btn btn-primary btn-small" data-action="svc-more" data-group="${g.label}" type="button"
+                              aria-label="Ver más pagos de ${g.label} (${g.items.length} en total)">
+                              Ver más
+                            </button>`
+                      }
+                    </div>`
+                  : ""
+              }
             </div>
-            ${
-              more
-                ? `<div class="oky-flow-stack-more oky-flow-svc-more${all ? " is-all" : ""}">
-                    ${
-                      all
-                        ? `<button class="btn btn-outlined btn-small" data-action="svc-less" data-group="${g.label}" type="button">
-                            Ver menos
-                          </button>`
-                        : `<button class="btn btn-primary btn-small" data-action="svc-more" data-group="${g.label}" type="button"
-                            aria-label="Ver todos los pagos de ${g.label} (${g.items.length})">
-                            Ver todos (${g.items.length})
-                          </button>`
-                    }
-                  </div>`
-                : ""
-            }
           </div>
-        </div>
+        </article>
       </div>
     `;
     })
@@ -38033,10 +38186,10 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "svc-toggle-group") {
       const group = el.dataset.group;
       const firstHead = root.querySelector("[data-action='svc-toggle-group']");
-      const current = state.svc.openGroup == null ? (firstHead ? [firstHead.dataset.group] : []) : state.svc.openGroup;
-      /* Cada grupo se abre y se cierra por su cuenta; los demás se
-         quedan como estaban. */
-      state.svc.openGroup = current.includes(group) ? current.filter((g) => g !== group) : [...current, group];
+      const current =
+        state.svc.openGroup == null ? (state.svc.filter.corr && firstHead ? [firstHead.dataset.group] : []) : state.svc.openGroup;
+      /* Uno abierto a la vez: abrir un grupo cierra el que estaba abierto. */
+      state.svc.openGroup = current.includes(group) ? [] : [group];
       return render({ keepScroll: true });
     }
 

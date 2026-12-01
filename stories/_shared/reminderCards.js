@@ -39,7 +39,7 @@ export const REMINDER_CARD_VARIANTS = [
     id: "",
     title: "Electricidad de Daniel Paz",
     body: "Hace 27 días · Q302.00",
-    ctaLabel: "Ver saldo",
+    ctaLabel: "Ver más",
     brand: {
       src: "eggsa.png",
       alt: "EEGSA",

@@ -21965,13 +21965,13 @@ button.carrusel-dot:focus-visible {
 }
 
 /* Los que llegan con «Ver todos» entran con un fundido corto. */
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 3) {
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 4) {
   animation: oky-flow-svc-reveal 260ms ease-out both;
 }
 
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(4) { animation-delay: 30ms; }
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(5) { animation-delay: 60ms; }
-.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 6) { animation-delay: 90ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(5) { animation-delay: 30ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(6) { animation-delay: 60ms; }
+.oky-flow-svc-group-list.is-revealed > .oky-flow-svc-pay:nth-child(n + 7) { animation-delay: 90ms; }
 
 @keyframes oky-flow-svc-reveal {
   from { opacity: 0; transform: translateY(-6px); }
@@ -22377,4 +22377,163 @@ button.carrusel-dot:focus-visible {
 .oky-flow-gua-pagosmes {
   margin-top: 0;
   margin-bottom: 8px;
+}
+
+/* ── Actividad del proveedor como History Card / Orden ──────────────
+   MARS · Pages 3.0 · Pagos a servicios (PSV): cada número es una card
+   de orden de servicio. Encabezado con el ícono 3D de la categoría,
+   nombre y número, conteo y chevron; abierta, la línea punteada y un
+   ítem por pago (logo 64×40, fecha, montos, «Pagado» y ⋮). */
+.oky-flow-svc-activity {
+  gap: 12px;
+}
+
+.oky-flow-svc-order.history-card-molecule {
+  width: 100%;
+}
+
+.oky-flow-svc-order:not(.is-open) {
+  padding-bottom: 0;
+}
+
+.oky-flow-svc-order .history-card-order-head {
+  width: 100%;
+  box-sizing: border-box;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oky-flow-svc-order .history-card-order-head:focus-visible {
+  outline: 2px solid var(--primary-main);
+  outline-offset: -2px;
+  border-radius: 20px;
+}
+
+.oky-flow-svc-order-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oky-flow-svc-order-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.oky-flow-svc-order-avatar.is-date {
+  border-radius: 50%;
+  background: var(--avatar-contact-bg);
+  color: var(--primary-base);
+  font-size: 18px;
+}
+
+.oky-flow-svc-order .history-card-order-titles {
+  flex: 1 1 auto;
+}
+
+.oky-flow-svc-order .history-card-order-titles .history-card-date {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--primary-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oky-flow-svc-order .history-card-order-titles .history-card-note {
+  display: block;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.oky-flow-svc-order-count {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--disable-text);
+}
+
+.oky-flow-svc-order-caret {
+  flex: 0 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--primary-base);
+}
+
+.oky-flow-svc-order .oky-flow-svc-group-list {
+  gap: 4px;
+  padding: 0 0 4px;
+}
+
+.oky-flow-svc-order .history-card-item {
+  padding: 6px 4px 6px 16px;
+  border-radius: 0;
+}
+
+.oky-flow-svc-order .history-card-item-logo {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 40px;
+  aspect-ratio: auto;
+}
+
+.oky-flow-svc-order .history-card-item-logo img {
+  object-fit: contain;
+}
+
+.oky-flow-svc-order .history-card-item .history-card-chip {
+  margin-left: auto;
+}
+
+.oky-flow-svc-order .oky-flow-svc-more {
+  padding-bottom: 8px;
+}
+
+/* Home de GUA: «Explora» (pastilla de saldo) y «Ver más» (Pagos del mes)
+   son el mismo botón en dos colores: misma medida, misma píldora y el
+   mismo margen derecho, para que queden alineados uno sobre el otro. */
+/* La pastilla de saldo deja 16px a cada lado, igual que las mini. */
+.oky-flow-guahome .oky-flow-cash-strip {
+  width: calc(100% - 32px);
+  margin-left: 16px;
+  margin-right: 16px;
+  padding-right: 12px;
+}
+
+/* La mini tiene 1px de borde: 11px de padding dejan el botón en el
+   mismo borde derecho que «Explora». */
+.oky-flow-gua-pagosmes .reminder-card-molecule.is-mini {
+  padding-right: 11px;
+}
+
+.oky-flow-guahome .oky-flow-cash-strip .btn,
+.oky-flow-gua-pagosmes .reminder-card-molecule.is-mini .reminder-card-cta {
+  flex: 0 0 96px;
+  width: 96px;
+  height: 40px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.oky-flow-guahome .oky-flow-cash-strip .btn {
+  border: 1px solid var(--primary-base);
 }
