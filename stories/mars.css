@@ -11074,8 +11074,39 @@ body {
 .oky-flow-frame .btn.is-limit-reached:disabled {
   opacity: 1;
   background: rgba(0, 0, 0, 0.12);
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(0, 0, 0, 0.26);
   box-shadow: none;
+}
+
+/* PDP del límite por usuario (PDP-36): la card y el monto quedan en el
+   gris deshabilitado de MUI; los links del pie y el listón «Ya usada»
+   conservan su color. */
+.middle-card-shell.is-limit-reached .middle-card-title,
+.middle-card-shell.is-limit-reached .middle-card-currency,
+.middle-card-shell.is-limit-reached .middle-card-amount,
+.input-wrapper.is-limit-reached .input-label,
+.input-wrapper.is-limit-reached .input-dinamic-prefix,
+.input-wrapper.is-limit-reached .input-field {
+  color: rgba(0, 0, 0, 0.38);
+  -webkit-text-fill-color: rgba(0, 0, 0, 0.38);
+}
+
+.middle-card-shell.is-limit-reached .middle-card-value {
+  cursor: default;
+}
+
+.input-wrapper.is-limit-reached .input-field {
+  border-color: rgba(0, 0, 0, 0.38);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* Chip «Agotado» del promo strip: blanco con borde y texto rojos, en
+   lugar del «Gana X%». */
+.oky-flow-brand-rate.is-sold-out {
+  background: var(--white);
+  color: var(--error-main);
+  box-shadow: inset 0 0 0 1px var(--error-main);
 }
 
 .tactic-offer.is-sold-out,

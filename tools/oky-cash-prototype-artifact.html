@@ -11089,8 +11089,39 @@ body {
 .oky-flow-frame .btn.is-limit-reached:disabled {
   opacity: 1;
   background: rgba(0, 0, 0, 0.12);
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(0, 0, 0, 0.26);
   box-shadow: none;
+}
+
+/* PDP del límite por usuario (PDP-36): la card y el monto quedan en el
+   gris deshabilitado de MUI; los links del pie y el listón «Ya usada»
+   conservan su color. */
+.middle-card-shell.is-limit-reached .middle-card-title,
+.middle-card-shell.is-limit-reached .middle-card-currency,
+.middle-card-shell.is-limit-reached .middle-card-amount,
+.input-wrapper.is-limit-reached .input-label,
+.input-wrapper.is-limit-reached .input-dinamic-prefix,
+.input-wrapper.is-limit-reached .input-field {
+  color: rgba(0, 0, 0, 0.38);
+  -webkit-text-fill-color: rgba(0, 0, 0, 0.38);
+}
+
+.middle-card-shell.is-limit-reached .middle-card-value {
+  cursor: default;
+}
+
+.input-wrapper.is-limit-reached .input-field {
+  border-color: rgba(0, 0, 0, 0.38);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+/* Chip «Agotado» del promo strip: blanco con borde y texto rojos, en
+   lugar del «Gana X%». */
+.oky-flow-brand-rate.is-sold-out {
+  background: var(--white);
+  color: var(--error-main);
+  box-shadow: inset 0 0 0 1px var(--error-main);
 }
 
 .tactic-offer.is-sold-out,
@@ -26624,9 +26655,27 @@ const TODAY_CARDS = [
      dice «Ya usada» y el PDP explica el límite con el botón apagado.
    · fewLeft  → poco inventario: el PDP avisa «¡Quedan pocas!» en la
      barra ámbar, sin decir cuántas. */
+/* Agotado parcial por defecto (OUT_OF_STOCK: algunas marcas, sin
+   banner). Con ?agotado=total se agota la campaña entera
+   (CAMPAIGN_LIMIT_REACHED): todo Spooky Deals en gris y el banner
+   «¡Hay más marcas abajo!» al frente del carrusel. */
+const AGOTADO_TOTAL = (() => {
+  try {
+    return new URLSearchParams(window.location.search).get("agotado") === "total";
+  } catch (e) {
+    return false;
+  }
+})();
 const CAMPAIGN_DEMO = MISCOMPRAS_ROUTE
-  ? { soldOut: new Set(["ulta", "xbox"]), used: new Set(["macys"]), fewLeft: new Set(["amazon"]) }
-  : { soldOut: new Set(), used: new Set(), fewLeft: new Set() };
+  ? {
+      /* Parcial: Ulta en el tactic strip (con sello) y eBay en el promo
+         strip (chip «Agotado»), los dos a la vista al entrar. */
+      soldOut: new Set(AGOTADO_TOTAL ? ["nike", "lyft", "macys", "ulta", "ebay"] : ["ulta", "ebay"]),
+      used: new Set(["macys", "xbox"]),
+      fewLeft: new Set(["amazon"]),
+      banner: AGOTADO_TOTAL,
+    }
+  : { soldOut: new Set(), used: new Set(), fewLeft: new Set(), banner: false };
 const CAMPAIGN_DEMO_NAME = "Spooky Deals";
 const CAMPAIGN_USER_LIMIT = 5;
 
@@ -28546,24 +28595,27 @@ function screenHome(state) {
      nombre debajo y, si trae rate, el chip de cashback. */
   const brandCard = (key, rate) => {
     const product = PRODUCTS[key];
+    /* En el promo strip no va el sello: la marca agotada se pone en
+       gris y su chip dice «Agotado» (blanco con borde rojo). */
     if (CAMPAIGN_DEMO.soldOut.has(key)) {
       return `
         <div class="promo-strip-item oky-flow-brand-card is-sold-out" role="img" aria-label="${product.label}, agotado">
           <span class="promo-strip-image-box">
             <img src="${product.art}" alt="" />
-            ${soldOutStamp()}
           </span>
           <span class="token-brand promo-strip-brand">${product.label}</span>
+          <span class="oky-flow-brand-rate is-sold-out">Agotado</span>
         </div>
       `;
     }
+    const used = CAMPAIGN_DEMO.used.has(key);
     return `
       <button class="promo-strip-item oky-flow-brand-card" data-action="open-pdp" data-product="${key}" type="button">
         <span class="promo-strip-image-box">
           <img src="${product.art}" alt="${product.label}" />
         </span>
         <span class="token-brand promo-strip-brand">${product.label}</span>
-        ${rate ? `<span class="oky-flow-brand-rate">Gana ${rate}%</span>` : ""}
+        ${used ? `<span class="oky-flow-brand-rate">Ya usada</span>` : rate ? `<span class="oky-flow-brand-rate">Gana ${rate}%</span>` : ""}
       </button>
     `;
   };
@@ -28575,7 +28627,7 @@ function screenHome(state) {
       <div class="oky-flow-theme-band">
         <div class="carousel-container oky-flow-banner-track">
           ${
-            CAMPAIGN_DEMO.soldOut.size
+            CAMPAIGN_DEMO.banner
               ? `<button class="carousel-banner oky-more-brands-banner" data-action="scroll-to-available" type="button">
                    <span class="oky-more-brands-title">¡Hay más marcas abajo!</span>
                    <span class="oky-more-brands-copy">Algunas se agotaron, pero estas siguen disponibles.</span>
@@ -28597,9 +28649,20 @@ function screenHome(state) {
 
         <div class="tactic-strip-carousel-window">
           <div class="tactic-strip-carousel-track">
-            ${offer({ key: "nike", photo: PRODUCTS.nike.hero, rate: promoRate, action: "open-pdp" })}
-            ${offer({ key: "lyft", photo: PRODUCTS.lyft.hero, rate: promoRate, action: "open-pdp" })}
-            ${TODAY_CARDS.map((card) => offer({ ...card, rate: promoRate, action: "open-pdp" })).join("")}
+            ${(() => {
+              const cards = [
+                { key: "nike", photo: PRODUCTS.nike.hero },
+                { key: "lyft", photo: PRODUCTS.lyft.hero },
+                ...TODAY_CARDS,
+              ];
+              /* En /miscompras la marca agotada va justo después de Nike,
+                 para que el agotado parcial se vea al entrar (HOME-33). */
+              if (MISCOMPRAS_ROUTE && !AGOTADO_TOTAL) {
+                const i = cards.findIndex((c) => CAMPAIGN_DEMO.soldOut.has(c.key));
+                if (i > 1) cards.splice(1, 0, ...cards.splice(i, 1));
+              }
+              return cards.map((card) => offer({ ...card, rate: promoRate, action: "open-pdp" })).join("");
+            })()}
             ${/* Un respiro al final: sin él la última card queda pegada
                  al borde y no se sabe si el carrusel terminó. */ ""}
             <span class="tactic-strip-end" aria-hidden="true"></span>
@@ -28739,13 +28802,13 @@ function screenPdp(state) {
       <div><p class="oky-flow-brand-online">Online</p></div>
 
       <div>
-        <section class="middle-card-shell is-pdp" aria-label="${product.cardTitle}">
+        <section class="middle-card-shell is-pdp${limitReached ? " is-limit-reached" : ""}" aria-label="${product.cardTitle}">
           <article class="middle-card-molecule is-amount">
             <div class="middle-card-content">
               <div class="middle-card-main">
                 <p class="middle-card-title">${product.cardTitle}</p>
                 <div class="middle-card-center">
-                  <div class="middle-card-value is-editable" data-action="focus-amount" role="button" tabindex="-1"
+                  <div class="middle-card-value is-editable" ${limitReached ? "" : `data-action="focus-amount"`} role="button" tabindex="-1"
                     aria-label="Escribir el monto">
                     <span class="middle-card-currency">$</span>
                     <p class="middle-card-amount">${bigAmount(amount)}</p>
@@ -28757,28 +28820,26 @@ function screenPdp(state) {
                 <span class="middle-card-footer-end">Redemption instructions</span>
               </div>
             </div>
-            ${
-              limitReached
-                ? ""
-                : `<div class="oky-flow-ribbon-slot">
-                     <div class="discount-ribbon discount-ribbon-wrap ${tier.ribbon}">
-                       <span class="discount-ribbon-text token-price-percent">Gana ${Math.round(tier.rate * 100)}%</span>
-                     </div>
-                   </div>`
-            }
+            <div class="oky-flow-ribbon-slot">
+              <div class="discount-ribbon discount-ribbon-wrap ${limitReached ? "is-tier-base" : tier.ribbon}">
+                <span class="discount-ribbon-text token-price-percent">${
+                  limitReached ? "Ya usada" : `Gana ${Math.round(tier.rate * 100)}%`
+                }</span>
+              </div>
+            </div>
           </article>
         </section>
       </div>
 
       <div>
-        <div class="input-wrapper" style="width:100%">
+        <div class="input-wrapper${limitReached ? " is-limit-reached" : ""}" style="width:100%">
           <label id="oky-amount-label" class="input-label input-label-dinamic" for="oky-amount">
             Desde ${product.min} hasta ${product.max.toLocaleString("en-US")}
           </label>
           <span class="input-dinamic-prefix" aria-hidden="true">$</span>
           <input id="oky-amount" class="input-field input-dinamic input-dinamic-hasvalue" type="text"
             inputmode="decimal" value="${bigAmount(amount)}" data-action="input-amount" data-product="${product.key}"
-            aria-labelledby="oky-amount-label" />
+            aria-labelledby="oky-amount-label"${limitReached ? " disabled" : ""} />
         </div>
       </div>
 
