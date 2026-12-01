@@ -191,6 +191,16 @@ function renderAvatar(card) {
     `;
   }
 
+  /* Logo de marca en lugar del círculo (History Card / Servicio,
+     Avatar=Logo): la misma pieza de 64×40 que lleva History Card / Ítem. */
+  if (card.icon.logo) {
+    return `
+      <span class="history-card-avatar-logo${muted}">
+        <img src="${card.icon.logo}" alt="${card.icon.alt || ""}" />
+      </span>
+    `;
+  }
+
   /* El avatar puede ser arte del sistema en vez de un icono de la
      librería: el de la actividad de OKY Cash trae su propio círculo, así
      que la imagen ocupa el hueco entero. */
@@ -252,9 +262,13 @@ function renderMeta(card) {
   if (meta.type === "brand") {
     return `
       <div class="history-card-meta">
-        <span class="history-card-logo">
-          <img src="${meta.logo}" alt="${meta.logoAlt || ""}" />
-        </span>
+        ${
+          meta.logo
+            ? `<span class="history-card-logo">
+                <img src="${meta.logo}" alt="${meta.logoAlt || ""}" />
+              </span>`
+            : ""
+        }
         <p class="history-card-brand">${meta.brand}</p>
         <p class="history-card-secondary-amount">${meta.secondaryAmount}</p>
       </div>

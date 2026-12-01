@@ -413,11 +413,14 @@ const CAMPAIGN_DEMO = MISCOMPRAS_ROUTE
       /* Parcial: Ulta en el tactic strip (con sello) y eBay en el promo
          strip (chip «Agotado»), los dos a la vista al entrar. */
       soldOut: new Set(AGOTADO_TOTAL ? ["nike", "lyft", "macys", "ulta", "ebay"] : ["ulta", "ebay"]),
-      used: new Set(["macys", "xbox"]),
+      used: new Set(["xbox"]),
       fewLeft: new Set(["amazon"]),
+      /* Límite por usuario antes de llegar: el PDP avisa cuántos le
+         quedan («Te quedan 2 de 5»), con el listón y el botón normales. */
+      remaining: new Map([["macys", 2]]),
       banner: AGOTADO_TOTAL,
     }
-  : { soldOut: new Set(), used: new Set(), fewLeft: new Set(), banner: false };
+  : { soldOut: new Set(), used: new Set(), fewLeft: new Set(), remaining: new Map(), banner: false };
 const CAMPAIGN_DEMO_NAME = "Spooky Deals";
 const CAMPAIGN_USER_LIMIT = 5;
 
@@ -2527,6 +2530,7 @@ function screenPdp(state) {
   /* Estatus de campaña de muestra (solo /miscompras): ver CAMPAIGN_DEMO. */
   const limitReached = CAMPAIGN_DEMO.used.has(product.key);
   const fewLeft = CAMPAIGN_DEMO.fewLeft.has(product.key);
+  const usesLeft = CAMPAIGN_DEMO.remaining.get(product.key);
 
   return `
     ${statusBar()}
@@ -2625,6 +2629,9 @@ function screenPdp(state) {
       limitReached
         ? savingBar(0, { bar: "is-tier-promo" }, () =>
             `Ya enviaste <strong>${CAMPAIGN_USER_LIMIT} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
+        : usesLeft != null
+        ? savingBar(0, { bar: "is-tier-promo" }, () =>
+            `Te quedan <strong>${usesLeft} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
         : fewLeft
         ? savingBar(0, { bar: "is-tier-promo" }, () =>
             `¡Quedan pocas! <strong>Gana ${Math.round(tier.rate * 100)}%</strong> en <strong>OKY Cash</strong>`, { info: true })
@@ -7914,15 +7921,14 @@ function svcPaymentRow(p, { byDate = false, alias = "", provider = "eegsa" } = {
         key: "service-payment",
         id: "99105:13972",
         layout: "row",
-        /* El foco en 3D (el de la pestaña Servicios), como el arte de las
-           cards de actividad de yayo. */
-        icon: { src: "servicios.webp" },
+        /* History Card / Servicio, Avatar=Logo: el logo del proveedor a la
+           izquierda, como los ítems de una orden; el ícono de la categoría
+           va en el encabezado del grupo. */
+        icon: { logo: brand.art, alt: brand.label },
         date: stamp(p.ago),
         amount: money(toUsd(p.q) + SERVICE_FEE_UNIT),
         meta: {
           type: "brand",
-          logo: brand.art,
-          logoAlt: brand.label,
           /* Por número, la cuenta ya va de encabezado; por fecha, se dice
              de quién es el pago por su nombre, no por su número. */
           brand: byDate ? escapeHtml(alias || `#${p.corr}`) : brand.label,
@@ -7990,12 +7996,14 @@ function svcActivity(state) {
           data-group="${g.label}" type="button" aria-expanded="${open}">
           <span class="oky-flow-section-head-label oky-flow-history-label">
             ${
-              /* Por fecha, el calendario. Por número, donde iba el foco, el
-                 emoji de Mis compras: «Para mí» si la cuenta es tuya y
-                 «Para otros» si es de alguien más. El foco ya va en cada card. */
+              /* Por fecha, el calendario. Por número, el ícono 3D de la
+                 categoría (foco morado o gota de agua), como el avatar de
+                 servicio de History Card / Orden; cada pago lleva el logo. */
               byDate
                 ? `<i class="fa-regular fa-calendar" aria-hidden="true"></i>`
-                : `<span class="oky-flow-svc-group-emoji" aria-hidden="true">${svcMine(state.svc.accounts[g.corr]) ? EMOJI_SELF : EMOJI_OTHERS}</span>`
+                : `<span class="oky-flow-svc-group-emoji" aria-hidden="true"><img class="oky-flow-svc-group-icon" src="${
+                    SVC_LOADING_ART[svcProviderOf(state.svc.accounts[g.corr])] || SVC_LOADING_ART.eegsa
+                  }" alt="" /></span>`
             }${
               byDate
                 ? g.label
@@ -12630,7 +12638,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
 
       /* Con estatus de campaña de muestra («Ya enviaste 5 de 5» o
          «¡Quedan pocas!») la barra no cuenta el cashback: no se toca. */
-      const campaignBar = CAMPAIGN_DEMO.used.has(product.key) || CAMPAIGN_DEMO.fewLeft.has(product.key);
+      const campaignBar =
+        CAMPAIGN_DEMO.used.has(product.key) || CAMPAIGN_DEMO.fewLeft.has(product.key) || CAMPAIGN_DEMO.remaining.has(product.key);
       const bar = campaignBar ? null : root.querySelector(".saving-bar");
       if (bar) {
         const promoTier = tier.bar === "is-tier-promo";
