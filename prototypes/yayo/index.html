@@ -22560,6 +22560,32 @@ button.carrusel-dot:focus-visible {
   border: 1px solid var(--primary-base);
 }
 
+/* Marca agotada en Home Card · Photo: el mismo gris y sello del tactic
+   strip, centrado sobre la foto. */
+.homecard-photo-item.is-sold-out {
+  cursor: default;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-hero,
+.homecard-photo-item.is-sold-out .homecard-photo-logo-wrap {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-name {
+  opacity: 0.6;
+}
+
+.homecard-photo-media-wrap .oky-sold-out-stamp {
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-logo-stack {
+  z-index: 1;
+}
+
 @font-face {
   font-family: "FA Free Solid Fallback";
   font-style: normal;

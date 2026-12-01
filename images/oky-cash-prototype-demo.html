@@ -22560,6 +22560,32 @@ button.carrusel-dot:focus-visible {
   border: 1px solid var(--primary-base);
 }
 
+/* Marca agotada en Home Card · Photo: el mismo gris y sello del tactic
+   strip, centrado sobre la foto. */
+.homecard-photo-item.is-sold-out {
+  cursor: default;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-hero,
+.homecard-photo-item.is-sold-out .homecard-photo-logo-wrap {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-name {
+  opacity: 0.6;
+}
+
+.homecard-photo-media-wrap .oky-sold-out-stamp {
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+}
+
+.homecard-photo-item.is-sold-out .homecard-photo-logo-stack {
+  z-index: 1;
+}
+
 @font-face {
   font-family: "FA Free Solid Fallback";
   font-style: normal;
@@ -26883,7 +26909,7 @@ const CAMPAIGN_DEMO = MISCOMPRAS_ROUTE
   ? {
       /* Parcial: Ulta en el tactic strip (con sello) y eBay en el promo
          strip (chip «Agotado»), los dos a la vista al entrar. */
-      soldOut: new Set(AGOTADO_TOTAL ? ["nike", "lyft", "macys", "ulta", "ebay"] : ["ulta", "ebay"]),
+      soldOut: new Set(AGOTADO_TOTAL ? ["nike", "lyft", "macys", "ulta", "ebay", "gap"] : ["ulta", "ebay", "gap"]),
       used: new Set(["xbox"]),
       fewLeft: new Set(["amazon"]),
       banner: AGOTADO_TOTAL,
@@ -28912,6 +28938,25 @@ function screenHome(state) {
           <div class="homecard-photo-track">
             ${STYLE_CARDS.map((card) => {
               const brand = BRANDS[card.key];
+              /* Agotada en Home Card · Photo: foto y logo en gris con el
+                 sello rojo «Agotado» sobre la foto, igual que en el tactic
+                 strip, y sin abrir nada. */
+              if (CAMPAIGN_DEMO.soldOut.has(card.key)) {
+                return `
+                <article class="homecard-photo-item is-sold-out" role="img" aria-label="${brand.label}, agotado">
+                  <div class="homecard-photo-media-wrap">
+                    <img class="homecard-photo-hero" src="${card.photo}" alt="" />
+                    ${soldOutStamp()}
+                  </div>
+                  <div class="homecard-photo-logo-stack">
+                    <div class="homecard-photo-logo-wrap" style="background:${brand.bg}">
+                      <img class="homecard-photo-logo" src="${brand.art}" alt="" />
+                    </div>
+                    <p class="token-brand homecard-photo-name">${brand.label}</p>
+                  </div>
+                </article>
+              `;
+              }
               return `
                 <article class="homecard-photo-item" data-action="open-pdp" data-product="${card.key}"
                   role="button" tabindex="0" aria-label="${brand.label}">
