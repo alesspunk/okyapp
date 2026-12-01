@@ -1447,17 +1447,18 @@ function webviewSheet(state) {
           ? invoiceBody(state)
           : `<article class="oky-webview-landing">
             <img class="oky-webview-cycle" src="oky-cash-landing-ciclo.png"
-              alt="Compras gift cards para USA y Canadá, ganas OKY Cash y lo usas en USA, Canadá y LATAM" />
-            <p class="oky-webview-intro"><strong class="is-cash">OKY Cash</strong> es el saldo a favor que ganas al comprar gift cards de <strong>USA</strong> en <strong>OKY</strong>. Úsalo como método de pago en toda la app: <strong>USA</strong>, <strong>Canadá</strong> y <strong>LATAM</strong>.</p>
+              alt="Compras gift cards para USA y Canadá, ganas OKY Cash y ahorras en tu próxima compra" />
+            <p class="oky-webview-intro"><strong class="is-cash">OKY Cash</strong> es el saldo a favor que ganas al comprar gift cards de <strong>USA</strong> en <strong>OKY</strong>.</p>
             <ul class="oky-webview-facts">
+              <li><span class="oky-webview-fact-icon"><i class="fa-solid fa-globe" aria-hidden="true"></i></span>
+                <div><strong>Úsalo en tu próxima compra</strong><p>Aplica para todos los países.</p></div></li>
               <li><span class="oky-webview-fact-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span>
                 <div><strong>Vence en 180 días</strong><p>Cada compra nueva en <b>USA</b> o <b>Canadá</b> reinicia el plazo.</p></div></li>
               <li><span class="oky-webview-fact-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
                 <div><strong>Se reparte entre tus gift cards</strong><p>Si compras más de una, tu <b class="is-cash">OKY Cash</b> se distribuye por igual entre todas.</p></div></li>
-              <li><span class="oky-webview-fact-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
-                <div><strong>No aplica en telecomunicaciones</strong><p>No se puede usar en pagos de telecomunicaciones.</p></div></li>
+              <li class="is-terms"><span class="oky-webview-fact-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+                <div><strong>Términos y Condiciones</strong></div></li>
             </ul>
-            <button class="btn btn-primary btn-large" data-action="close-webview" type="button">Explorar gift cards</button>
           </article>`;
   return `
     <div class="oky-webview${fresh ? " is-fresh" : ""}${invoice ? " is-invoice" : ""}" role="dialog" aria-modal="true"

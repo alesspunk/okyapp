@@ -18888,11 +18888,18 @@ img.oky-flow-method-mark {
 .oky-webview-landing {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* Landing de OKY Cash (PDP-16, Pages 3.0): ciclo ilustrado, párrafo y
-   tres datos con círculo aqua, como «Lo que va, vuelve». */
+/* PDP-16 deja 12px a los lados y 20px arriba: con el margen de la
+   factura, «Se reparte entre tus gift cards» bajaba a dos líneas. */
+.oky-webview-body:has(> .oky-webview-landing) {
+  padding: 20px 12px 32px;
+}
+
+/* Landing de OKY Cash (PDP-16, Pages 3.0): ciclo ilustrado en Aqua
+   Oscuro, párrafo y cuatro filas con círculo Aqua Oscuro e ícono
+   blanco; la última, «Términos y Condiciones», va sin descripción. */
 .oky-webview-cycle {
   display: block;
   width: 100%;
@@ -18918,11 +18925,11 @@ img.oky-flow-method-mark {
 
 .oky-webview-facts {
   list-style: none;
-  margin: 0 0 8px;
+  margin: 2px 0 24px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .oky-webview-facts li {
@@ -18931,12 +18938,20 @@ img.oky-flow-method-mark {
   gap: 12px;
 }
 
+.oky-webview-facts li.is-terms {
+  align-items: center;
+}
+
 .oky-webview-facts strong {
   display: block;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 29px;
   color: var(--primary-base);
+}
+
+.oky-webview-facts p {
+  margin-top: 2px;
 }
 
 .oky-webview-fact-icon {
@@ -18947,8 +18962,8 @@ img.oky-flow-method-mark {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--secondary-light);
-  color: var(--primary-base);
+  background: var(--secondary-dark);
+  color: var(--white);
   font-size: 14px;
 }
 
