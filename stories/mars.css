@@ -22502,7 +22502,7 @@ button.carrusel-dot:focus-visible {
 }
 
 /* Home de GUA: «Explora» (pastilla de saldo) y «Ver más» (Pagos del mes)
-   son el mismo botón en dos colores: misma medida, misma píldora y el
+   son el mismo botón en dos colores: 82×38 como en MARS, misma píldora y el
    mismo margen derecho, para que queden alineados uno sobre el otro. */
 /* La pastilla de saldo deja 16px a cada lado, igual que las mini. */
 .oky-flow-guahome .oky-flow-cash-strip {
@@ -22520,10 +22520,10 @@ button.carrusel-dot:focus-visible {
 
 .oky-flow-guahome .oky-flow-cash-strip .btn,
 .oky-flow-gua-pagosmes .reminder-card-molecule.is-mini .reminder-card-cta {
-  flex: 0 0 96px;
-  width: 96px;
-  height: 40px;
-  padding: 0 12px;
+  flex: 0 0 82px;
+  width: 82px;
+  height: 38px;
+  padding: 0 10px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
