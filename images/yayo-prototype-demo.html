@@ -8601,8 +8601,8 @@ body {
   font-size: 10px;
 }
 
-/* El detalle es una hoja sobre la poscompra (la navbar sigue abajo):
-   sube al abrirse y el chevron la minimiza hacia abajo. */
+/* El detalle es una pantalla sobre la poscompra (la navbar sigue abajo):
+   entra desde la derecha y la flecha de atrás la saca por la derecha. */
 .oky-paydetail-sheet {
   position: absolute;
   left: 0;
@@ -8613,26 +8613,26 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--white);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
 }
 
 .oky-paydetail-sheet.is-fresh {
-  animation: oky-paydetail-up 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: oky-paydetail-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .oky-paydetail-sheet.is-closing {
-  animation: oky-paydetail-down 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: oky-paydetail-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-@keyframes oky-paydetail-up {
+@keyframes oky-paydetail-in {
   from {
-    transform: translateY(100%);
+    transform: translateX(100%);
   }
 }
 
-@keyframes oky-paydetail-down {
+@keyframes oky-paydetail-out {
   to {
-    transform: translateY(100%);
+    transform: translateX(100%);
   }
 }
 
@@ -8654,20 +8654,6 @@ body {
 }
 
 /* ── Detalle del pago (102195:137800) ───────────────────── */
-.oky-flow-paydetail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px 12px 24px;
-}
-
-.oky-flow-paydetail-head h1 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--primary-base);
-}
-
 .oky-flow-paydetail {
   padding: 4px 16px 24px;
 }
