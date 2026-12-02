@@ -8594,8 +8594,8 @@ body {
   font-size: 10px;
 }
 
-/* El detalle es una hoja sobre la poscompra (la navbar sigue abajo):
-   sube al abrirse y el chevron la minimiza hacia abajo. */
+/* El detalle es una pantalla sobre la poscompra (la navbar sigue abajo):
+   entra desde la derecha y la flecha de atrás la saca por la derecha. */
 .oky-paydetail-sheet {
   position: absolute;
   left: 0;
@@ -8606,26 +8606,26 @@ body {
   display: flex;
   flex-direction: column;
   background: var(--white);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
 }
 
 .oky-paydetail-sheet.is-fresh {
-  animation: oky-paydetail-up 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  animation: oky-paydetail-in 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .oky-paydetail-sheet.is-closing {
-  animation: oky-paydetail-down 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: oky-paydetail-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-@keyframes oky-paydetail-up {
+@keyframes oky-paydetail-in {
   from {
-    transform: translateY(100%);
+    transform: translateX(100%);
   }
 }
 
-@keyframes oky-paydetail-down {
+@keyframes oky-paydetail-out {
   to {
-    transform: translateY(100%);
+    transform: translateX(100%);
   }
 }
 
@@ -8647,20 +8647,6 @@ body {
 }
 
 /* ── Detalle del pago (102195:137800) ───────────────────── */
-.oky-flow-paydetail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px 12px 24px;
-}
-
-.oky-flow-paydetail-head h1 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--primary-base);
-}
-
 .oky-flow-paydetail {
   padding: 4px 16px 24px;
 }
@@ -34316,18 +34302,17 @@ function payDetailSheet(state) {
   /* Arriba, lo autorizado en la orden; abajo, lo que se devuelve. */
   const paid = allFailed ? refund : r.paid || 0;
   const who = [...new Set(rows.map((p) => p.to || (state.svc.accounts[p.corr] || {}).contact).filter(Boolean))].join(", ");
-  /* Es una hoja encima de la poscompra, no otra pantalla: sube al
-     abrirse y el chevron la minimiza, que baja y deja ver lo de atrás. */
+  /* Una pantalla encima de la poscompra: entra desde la derecha y la
+     flecha de atrás, la misma de toda la app, la cierra. */
   return `
     <section class="oky-paydetail-sheet${state.payDetail && state.payDetail.closing ? " is-closing" : ""}${
       state.payDetail && state.payDetail.fresh ? " is-fresh" : ""
     }" role="dialog" aria-modal="true" aria-labelledby="oky-paydetail-title">
     ${statusBar()}
-    <header class="oky-flow-paydetail-head">
-      <h1 id="oky-paydetail-title">${mixed || state.lastOrder.some((p) => !p.corr) ? "Detalle de la compra" : "Detalle del pago"}</h1>
-      <button class="oky-flow-header-icon" data-action="paydetail-min" type="button" aria-label="Minimizar el detalle">
-        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-      </button>
+    <header class="oky-flow-header">
+      ${backButton("paydetail-back")}
+      <h1 class="oky-flow-title" id="oky-paydetail-title">${mixed || state.lastOrder.some((p) => !p.corr) ? "Detalle de la compra" : "Detalle del pago"}</h1>
+      <span class="oky-flow-header-icon" aria-hidden="true"></span>
     </header>
     <div class="oky-flow-paydetail${mixed ? " is-mixed" : ""}">
       <article class="oky-flow-paydetail-card">
@@ -38755,7 +38740,7 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       state.payDetail.fresh = false;
       return;
     }
-    if (action === "paydetail-min") {
+    if (action === "paydetail-back") {
       if (!state.payDetail || state.payDetail.closing) return;
       const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) {

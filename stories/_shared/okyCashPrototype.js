@@ -7828,18 +7828,17 @@ function payDetailSheet(state) {
   /* Arriba, lo autorizado en la orden; abajo, lo que se devuelve. */
   const paid = allFailed ? refund : r.paid || 0;
   const who = [...new Set(rows.map((p) => p.to || (state.svc.accounts[p.corr] || {}).contact).filter(Boolean))].join(", ");
-  /* Es una hoja encima de la poscompra, no otra pantalla: sube al
-     abrirse y el chevron la minimiza, que baja y deja ver lo de atrás. */
+  /* Una pantalla encima de la poscompra: entra desde la derecha y la
+     flecha de atrás, la misma de toda la app, la cierra. */
   return `
     <section class="oky-paydetail-sheet${state.payDetail && state.payDetail.closing ? " is-closing" : ""}${
       state.payDetail && state.payDetail.fresh ? " is-fresh" : ""
     }" role="dialog" aria-modal="true" aria-labelledby="oky-paydetail-title">
     ${statusBar()}
-    <header class="oky-flow-paydetail-head">
-      <h1 id="oky-paydetail-title">${mixed || state.lastOrder.some((p) => !p.corr) ? "Detalle de la compra" : "Detalle del pago"}</h1>
-      <button class="oky-flow-header-icon" data-action="paydetail-min" type="button" aria-label="Minimizar el detalle">
-        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-      </button>
+    <header class="oky-flow-header">
+      ${backButton("paydetail-back")}
+      <h1 class="oky-flow-title" id="oky-paydetail-title">${mixed || state.lastOrder.some((p) => !p.corr) ? "Detalle de la compra" : "Detalle del pago"}</h1>
+      <span class="oky-flow-header-icon" aria-hidden="true"></span>
     </header>
     <div class="oky-flow-paydetail${mixed ? " is-mixed" : ""}">
       <article class="oky-flow-paydetail-card">
@@ -12267,7 +12266,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       state.payDetail.fresh = false;
       return;
     }
-    if (action === "paydetail-min") {
+    if (action === "paydetail-back") {
       if (!state.payDetail || state.payDetail.closing) return;
       const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) {
