@@ -32496,6 +32496,14 @@ function histOrderCard(state, card) {
     if (same) same.units += 1;
     else rows.push({ k, p, idx, units: 1 });
   });
+  /* Como en el stack: lo vigente arriba y, al final, lo usado y lo
+     fallido (lo fallido de último). El orden de compra se respeta
+     dentro de cada grupo. */
+  const rank = (r) => {
+    const st = histStatus(state, r.p);
+    return st === "Fallido" ? 2 : /^Usad|^Canjead/.test(st) ? 1 : 0;
+  };
+  rows.sort((a, b) => rank(a) - rank(b));
   return `
     <article class="oky-hist-card${open ? " is-open" : ""}${state.hist.flash === card.id ? " is-flash" : ""}" data-card="${card.id}">
       <button class="oky-hist-head" data-action="hist-toggle" data-id="${card.id}" type="button" aria-expanded="${open}">
