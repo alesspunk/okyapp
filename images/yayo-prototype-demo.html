@@ -8545,13 +8545,23 @@ body {
 }
 
 .oky-flow-paydetail-invoice {
-  margin-left: 12px;
-  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  margin-left: 4px; /* + el gap de 4 px de la fila = 8 px del monto */
+  padding: 0;
   border: 0;
   background: none;
   color: var(--primary-base);
-  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
+}
+
+/* A la altura del monto (14 px): el receipt a 15 px de alto, como en
+   MARS (ícono de 20 × 20). */
+.oky-flow-paydetail-invoice svg {
+  width: 13px;
+  height: 15px;
 }
 
 .oky-flow-paydetail-top {
@@ -8768,12 +8778,19 @@ body {
   gap: 8px;
 }
 
-.oky-flow-paydetail-bar .btn {
+.oky-flow-cta-bar.is-order-voucher.oky-flow-paydetail-bar .btn {
   flex: 1 1 0;
   min-width: 0;
+  /* «Mandale foto» con su ícono no cabía en la mitad con 24 px por
+     lado y bajaba a dos líneas. */
+  padding-left: 12px;
+  padding-right: 12px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
-.oky-flow-cta-bar.is-order-voucher .btn.oky-flow-paydetail-help {
+.oky-flow-cta-bar.is-order-voucher .btn.oky-flow-paydetail-help,
+.oky-flow-cta-bar.is-order-voucher .btn.is-lead {
   background: var(--primary-base);
   color: var(--white);
 }
@@ -22570,6 +22587,364 @@ button.carrusel-dot:focus-visible {
 
 .homecard-photo-item.is-sold-out .homecard-photo-logo-stack {
   z-index: 1;
+}
+
+/* ── Historial (Menú › Historial · MARS 9082:102253) ───────
+   «History Card / Orden» (9079:139671), «History Card / Ítem»
+   (9079:139661) y «History Card / Estado» (9079:139624), con las medidas
+   de MARS: card de 328 con radio 20, borde rgba(0,0,0,.23) y sombra de
+   12; encabezado 12/16/4/16 con gap 12; divisor punteado; ítems con
+   logo 64×40 y pastilla sin ícono de 22 de alto. */
+.oky-hist-list {
+  gap: 12px;
+}
+
+.oky-hist-empty .oky-flow-cash-empty.is-wallet {
+  margin-top: 56px;
+}
+
+.oky-hist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border: 1px solid var(--black-a23, rgba(0, 0, 0, 0.23));
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+}
+
+.oky-hist-card.is-flash {
+  animation: oky-hist-flash 1600ms ease-out 1;
+}
+
+@keyframes oky-hist-flash {
+  0%, 60% {
+    box-shadow: 0 0 0 3px var(--primary-base-a18), 0 0 12px rgba(0, 0, 0, 0.1);
+  }
+  100% {
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.oky-hist-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Nunito Sans", sans-serif;
+}
+
+.oky-hist-avatar {
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.oky-hist-avatar img {
+  width: 24px;
+  height: 27px;
+  object-fit: contain;
+}
+
+.oky-hist-avatar.is-service {
+  background: var(--white);
+}
+
+.oky-hist-avatar.is-service img {
+  width: 36px;
+  height: 36px;
+}
+
+.oky-hist-titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oky-hist-date,
+.oky-hist-amount {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.03px;
+  color: var(--primary-base);
+  white-space: nowrap;
+}
+
+.oky-hist-note {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0.05px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.oky-hist-go {
+  flex: 0 0 24px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--primary-base);
+}
+
+.oky-hist-divider {
+  margin: 0 16px;
+  border: 0;
+  border-top: 1px dashed #959695;
+}
+
+.oky-hist-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.oky-hist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.oky-hist-item-main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Nunito Sans", sans-serif;
+}
+
+.oky-hist-logo {
+  position: relative;
+  flex: 0 0 64px;
+  width: 64px;
+  height: 40px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--divider);
+}
+
+.oky-hist-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.oky-hist-x {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  font-size: 16px;
+  color: var(--error-main);
+}
+
+.oky-hist-item.is-failed .oky-hist-logo img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.oky-hist-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oky-hist-brand {
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 0.05px;
+  color: var(--text-secondary);
+}
+
+.oky-hist-product {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.05px;
+  color: var(--primary-base);
+}
+
+.oky-hist-item.is-failed .oky-hist-brand,
+.oky-hist-item.is-failed .oky-hist-product {
+  color: rgba(0, 0, 0, 0.38);
+}
+
+/* «History Card / Estado»: solo texto y color semántico, sin ícono. */
+.oky-hist-pill {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 13px;
+  line-height: 22px;
+  letter-spacing: 0.05px;
+  white-space: nowrap;
+}
+
+.oky-hist-pill.is-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.oky-hist-pill.is-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.oky-hist-pill.is-neutral {
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--text-secondary);
+}
+
+.oky-hist-pill.is-warning {
+  background: var(--warning-bg);
+  color: #663c00;
+}
+
+.oky-hist-pill.is-error {
+  background: var(--error-bg);
+  color: #621b16;
+}
+
+.oky-hist-more {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+/* Pie de la card: reembolso a la tarjeta, OKY Cash (reembolso o
+   ganado) y código promocional. */
+.oky-hist-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 0;
+  font-family: "Nunito Sans", sans-serif;
+}
+
+.oky-hist-foot span {
+  flex: 1 1 auto;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.05px;
+}
+
+.oky-hist-foot strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.oky-hist-foot.is-card i {
+  width: 14px;
+  font-size: 14px;
+  color: var(--info-main);
+}
+
+.oky-hist-foot.is-card span {
+  color: var(--info-text);
+}
+
+.oky-hist-foot.is-card strong,
+.oky-hist-foot.is-promo strong {
+  color: var(--success-main);
+}
+
+.oky-hist-foot-coin {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.oky-hist-foot.is-cash span,
+.oky-hist-foot.is-cash strong {
+  font-weight: 800;
+  color: var(--secondary-dark);
+}
+
+.oky-hist-foot.is-promo i {
+  width: 14px;
+  font-size: 13px;
+  color: var(--primary-base);
+}
+
+.oky-hist-foot.is-promo span {
+  color: var(--primary-base);
+}
+
+/* «Sheet / Opciones del vale»: asa arriba, filas con ícono, rótulo y
+   chevron (o interruptor), separadas por una línea. */
+.oky-hist-sheet {
+  padding-top: 8px;
+}
+
+.oky-hist-sheet-handle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+  background: var(--divider);
+}
+
+.oky-hist-sheet-row + .oky-hist-sheet-row {
+  background: linear-gradient(var(--divider), var(--divider)) no-repeat 20px 0 / calc(100% - 40px) 1px;
+}
+
+.oky-hist-sheet-icon {
+  flex: 0 0 24px;
+  font-size: 20px;
+  text-align: center;
+  color: var(--primary-base);
+}
+
+.oky-hist-sheet-row.oky-flow-switch {
+  display: flex;
+  gap: 16px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oky-hist-card.is-flash {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--primary-base-a18), 0 0 12px rgba(0, 0, 0, 0.1);
+  }
 }
 
 @font-face {

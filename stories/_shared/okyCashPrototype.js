@@ -887,6 +887,18 @@ function createInitialState(userType) {
 
     /* Correlativo de órdenes para el historial de OKY Cash. */
     orderSeq: 0,
+    /* Historial (Menú › Historial, 9082:102253): cada orden pagada en
+       esta sesión, con sus ítems tal como salieron —también los que
+       fallaron—, su recibo y lo que movió de OKY Cash. Arranca vacío:
+       sin compras, cada pestaña enseña su estado vacío (HIS-42…45). */
+    orders: [],
+    /* Pestaña abierta del Historial, cards desplegadas (por orden y
+       sección) y la que se acaba de pagar, para resaltarla al llegar
+       desde la poscompra. */
+    hist: { tab: "cash", open: [], flash: null },
+    /* Orden del Historial cuyo recibo está abierto en el webview: la
+       factura lee esa orden y no la última pagada. */
+    histOrder: null,
     /* Marcas cuyo vale ya se abrió: las demás llevan el punto rojo. */
     seenVouchers: [],
     /* Cashback que aún no se ha mirado: hace saltar la moneda de la
@@ -1047,6 +1059,12 @@ const GUA_BRANDS = [
      es comida, así que no paga costo por servicio ni saca "Agrega más,
      paga menos". */
   { key: "gua-yayo", label: "yayo", art: "yayo-card.webp", cardTitle: "OKY Vale Recargable", service: false, telco: true },
+  /* Cemaco es el ejemplo del vale de GT cuyo canje no podemos trackear
+     (antes el estado «Sin tiempo real», que se eliminó: confirmado con
+     Viper el 3/dic/2026). Pasa lo mismo que con las gift cards de USA:
+     no sabemos si ya se usó, así que en Mis compras lleva «Marcar como
+     usado». No es comida: no paga costo por servicio. */
+  { key: "gua-cemaco", label: "Cemaco", art: "cemaco.png", bg: "#004187", service: false, untracked: true },
 ];
 
 GUA_BRANDS.forEach((brand) => {
@@ -1252,9 +1270,14 @@ function earnedCashback(state) {
    y barra de progreso, y si no hay conexión muestra el error con
    Reintentar. La landing sigue PDP-16 de Pages 3.0 (30/10): el ciclo
    Compras → Ganas → Lo usas, el párrafo y tres datos con su ícono. */
-/* El recibo del header (receipt de FA Pro, light, como en 7600): SVG porque el
+/* El ícono del recibo (receipt light de MARS, el vector de «Recibo · icono»; se exportó de Figma): SVG porque el
    prototipo suelto solo trae los glifos de Free. */
-const RECEIPT_SVG = `<svg viewBox="0 0 384 512" width="20" height="26" fill="currentColor" aria-hidden="true" focusable="false"><path d="M26.5 4C21.8 -0.2 15.1 -1.2 9.4 1.4C3.7 4 1.5e-05 9.7 1.5e-05 16V496C1.5e-05 502.3 3.7 508 9.4 510.6C15.1 513.2 21.8 512.2 26.5 508.1L79.2 462L124.6 507.4C130.8 513.6 141 513.6 147.2 507.4L192 462.6L236.7 507.3C242.9 513.5 253.1 513.5 259.3 507.3L304.7 461.9L357.5 508C362.2 512.1 368.9 513.1 374.6 510.5C380.3 507.9 384 502.2 384 495.9V15.9C384 9.6 380.3 3.9 374.6 1.3C368.9 -1.3 362.2 -0.2 357.5 4L304.7 50.1L259.3 4.7C253.1 -1.5 242.9 -1.5 236.7 4.7L192 49.4L147.3 4.7C141.1 -1.5 130.9 -1.5 124.7 4.7L79.3 50.1L26.5 4ZM32 460.7V51.3L69.5 84C75.8 89.5 85.4 89.2 91.3 83.3L136 38.6L180.7 83.3C186.9 89.5 197.1 89.5 203.3 83.3L248 38.6L292.7 83.3C298.7 89.3 308.2 89.6 314.5 84L352 51.3V460.8L314.5 428C308.2 422.5 298.6 422.8 292.7 428.7L248 473.4L203.3 428.7C197.1 422.5 186.9 422.5 180.7 428.7L136 473.4L91.3 428.7C85.3 422.7 75.8 422.4 69.5 428L32 460.7ZM96 144C87.2 144 80 151.2 80 160C80 168.8 87.2 176 96 176H288C296.8 176 304 168.8 304 160C304 151.2 296.8 144 288 144H96ZM80 352C80 360.8 87.2 368 96 368H288C296.8 368 304 360.8 304 352C304 343.2 296.8 336 288 336H96C87.2 336 80 343.2 80 352ZM96 240C87.2 240 80 247.2 80 256C80 264.8 87.2 272 96 272H288C296.8 272 304 264.8 304 256C304 247.2 296.8 240 288 240H96Z"/></svg>`;
+const RECEIPT_SVG = `<svg viewBox="0 0 21 24" width="21" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.125 11.25C16.3125 11.25 16.5 11.4375 16.5 11.625V12.375C16.5 12.6094 16.3125 12.75 16.125 12.75H4.875C4.6406 12.75 4.5 12.6094 4.5 12.375V11.625C4.5 11.4375 4.6406 11.25 4.875 11.25H16.125ZM16.125 15.75C16.3125 15.75 16.5 15.9375 16.5 16.125V16.875C16.5 17.1094 16.3125 17.25 16.125 17.25H4.875C4.6406 17.25 4.5 17.1094 4.5 16.875V16.125C4.5 15.9375 4.6406 15.75 4.875 15.75H16.125ZM19.5938 0C20.2969 0 21 0.60938 20.9531 1.40625V22.6406C20.9531 23.4375 20.2969 24 19.5938 24C19.3125 24 19.0312 23.9531 18.75 23.7656L16.7344 22.2656L14.9062 23.5781C14.5312 23.8594 14.0625 24 13.5938 24C13.125 24 12.7031 23.8594 12.2812 23.5781L10.5 22.2656L8.6719 23.5781C8.2969 23.8594 7.8281 24 7.3594 24C6.8906 24 6.4219 23.8594 6.0469 23.5781L4.21875 22.2656L2.20312 23.7656C1.92188 23.9531 1.64062 24 1.35938 24C0.65625 24 0 23.4375 0 22.6406V1.40625C0 0.60938 0.65625 0.04688 1.35938 0C1.64062 0 1.92188 0.09375 2.20312 0.28125L4.21875 1.73438L6.0469 0.46875C6.4219 0.1875 6.8906 0.0468798 7.3594 0.0468798C7.8281 0.0468798 8.2969 0.1875 8.6719 0.46875L10.5 1.73438L12.2812 0.46875C12.7031 0.1875 13.125 0.0468798 13.5938 0.0468798C14.0625 0.0468798 14.5312 0.1875 14.9062 0.46875L16.7344 1.73438L18.75 0.28125C19.0312 0.09375 19.3125 0 19.5938 0ZM19.5 22.4062V1.64062L17.625 2.95312L16.7344 3.60938L15.8438 2.95312L14.0625 1.6875C13.9219 1.59375 13.7812 1.54688 13.5938 1.54688C13.4531 1.54688 13.3125 1.59375 13.1719 1.6875L11.3438 2.95312L10.5 3.60938L9.6094 2.95312L7.7812 1.6875C7.6406 1.59375 7.5 1.54688 7.3594 1.54688C7.2188 1.54688 7.0312 1.59375 6.9375 1.6875L5.1094 2.95312L4.21875 3.60938L3.375 2.95312L1.5 1.64062V22.4531L3.375 21.0469L4.21875 20.4375L5.1094 21.0469L6.8906 22.3594C7.0312 22.4531 7.1719 22.5 7.3594 22.5C7.5 22.5 7.6406 22.4531 7.7812 22.3594L9.6094 21.0469L10.5 20.4375L11.3438 21.0469L13.1719 22.3594C13.3125 22.4531 13.4531 22.5 13.5938 22.5C13.7812 22.5 13.9219 22.4531 14.0625 22.3594L15.8438 21.0469L16.7344 20.4375L17.625 21.0469L19.5 22.4062ZM16.125 6.75C16.3125 6.75 16.5 6.9375 16.5 7.125V7.875C16.5 8.1094 16.3125 8.25 16.125 8.25H4.875C4.6406 8.25 4.5 8.1094 4.5 7.875V7.125C4.5 6.9375 4.6406 6.75 4.875 6.75H16.125Z"/></svg>`;
+
+/* El ícono del detalle de la compra (rectangle-list, peso light): en la
+   poscompra fallida, donde no hay recibo, abre el detalle. Vector igual
+   al de MARS («Detalle · icono»), con el trazo de 1.5 del receipt light. */
+const DETAIL_SVG = `<svg viewBox="0 0 24 21" width="24" height="21" fill="none" aria-hidden="true" focusable="false"><rect x="0.75" y="0.75" width="22.5" height="19.5" rx="2.25" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="6.5" r="1.125" fill="currentColor"/><circle cx="6" cy="10.5" r="1.125" fill="currentColor"/><circle cx="6" cy="14.5" r="1.125" fill="currentColor"/><path d="M9.75 6.5H18.75M9.75 10.5H18.75M9.75 14.5H18.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 
 /* «18 / NOV / 2026 - 14:55hrs (CST)», como el recibo de 7600. */
 function receiptStamp(at) {
@@ -1269,7 +1292,15 @@ function receiptStamp(at) {
    cada recibo con su cuenta, correlativo y número de transacción, el
    costo por servicio y lo cobrado. Es una página ficticia de
    okyapp.com: la factura real vivirá en una URL externa. */
+/* El recibo de una orden del Historial: la factura y su webview leen
+   esa orden (sus ítems y su recibo) en lugar de la última pagada. */
+function orderView(state) {
+  const o = state.histOrder != null ? state.orders.find((x) => x.num === state.histOrder) : null;
+  return o && o.receipt ? { ...state, lastOrder: o.items, lastReceipt: o.receipt } : state;
+}
+
 function invoiceBody(state) {
+  state = orderView(state);
   const r = state.lastReceipt;
   /* La factura lista todo lo de la orden, separado por tipo: los pagos
      de servicios (EEGSA, EMPAGUA) y los vales y productos — también los
@@ -1424,7 +1455,7 @@ function invoiceBody(state) {
           ${line("Costo por servicio:", money(r.fee))}
           ${r.used > 0 ? line("OKY Cash:", `-${money(r.used)}`, " is-cash") : ""}
           ${line("TOTAL FINAL COBRADO:", money(charged), " is-total")}
-          <p class="oky-invoice-note">Tipo de cambio: Q ${GUA_RATE.toFixed(2)}</p>
+          ${/* Sin quetzales en una compra de USA, no hay tipo de cambio. */ orderMarketOf(state) === "US" ? "" : `<p class="oky-invoice-note">Tipo de cambio: Q ${GUA_RATE.toFixed(2)}</p>`}
         </div>
         <footer class="oky-invoice-foot">
           <p class="oky-invoice-thanks">Agradecemos tu confianza</p>
@@ -1488,7 +1519,7 @@ function webviewSheet(state) {
         </button>
         <div class="oky-webview-title">
           <strong>${invoice ? "Recibo" : "OKY Cash"}</strong>
-          <span><i class="fa-solid fa-lock" aria-hidden="true"></i>${invoice ? `okyapp.com/recibo/${state.lastReceipt.order}` : "okyapp.com/oky-cash"}</span>
+          <span><i class="fa-solid fa-lock" aria-hidden="true"></i>${invoice ? `okyapp.com/recibo/${orderView(state).lastReceipt.order}` : "okyapp.com/oky-cash"}</span>
         </div>
         ${
           /* En la factura, compartir (el mismo ícono de compartir del vale)
@@ -1706,7 +1737,8 @@ const MENU_ITEMS = [
   /* Menú › Recordatorios (7500 · 99105:14317). */
   { label: "Recordatorios", icon: "calendar-check", action: "menu:reminders" },
   { label: "Notificaciones", icon: "bell" },
-  { label: "Historial", icon: "clock-rotate-left" },
+  /* Menú › Historial (9082:102253): cada orden pagada, por pestaña. */
+  { label: "Historial", icon: "clock-rotate-left", action: "menu:historial" },
   { label: "Contactos", icon: "address-book", action: "open-contacts" },
   { label: "Perfil", icon: "user" },
   { label: "Ayuda", icon: "circle-question" },
@@ -3672,10 +3704,9 @@ function dashMiniSheet(state) {
    se subió a la cabecera, que es donde no le quita sitio al código ni
    a su botón de canje. Se deja la función devolviendo nada para no
    tocar las dos pantallas que la llaman. */
-/* Vuelve el pie cuando se compra uno solo (sin pila), como en la matriz
-   Unhappy path, pero solo en Guatemala: "Mandale foto" (antes "Avísale
-   a tu familiar"), que abre WhatsApp con el mensaje listo. En USA no va nada: un "Ver
-   detalle de la compra" que no lleva a ningún sitio confundía. */
+/* El pie de la poscompra (vale suelto o pila, USA y Guatemala): en la
+   exitosa «Mandale foto» + «Ver detalle»; en la fallida «¿Qué pasó?» +
+   «Ver detalle». */
 function orderMarketOf(state) {
   const first = (state.lastOrder || [])[0];
   return first ? countryOfSection(sectionOfVoucher(first.productKey)) : "US";
@@ -3702,8 +3733,31 @@ function sendPhotoBar(brand, id = "") {
   `;
 }
 
+/* Pie de la poscompra: a la izquierda lo propio del caso y a la
+   derecha «Ver detalle», que abre el detalle de la compra. 50/50. */
+function purchaseBar(lead, detailPrimary = false) {
+  return `
+    <div class="oky-flow-cta-bar is-order-voucher oky-flow-paydetail-bar">
+      ${lead}
+      <button class="btn ${detailPrimary ? "is-lead" : "btn-outlined"} btn-large" data-action="svc-pay-detail" type="button">Ver detalle</button>
+    </div>
+  `;
+}
+
+/* Exitosa: «Mandale foto» (secundario) + «Ver detalle» (primario).
+   Sin la cámara: con ella no cabe en la mitad de la barra (MARS). */
 function purchaseFoot(state, brand = "", id = "") {
-  return orderMarketOf(state) === "US" ? "" : sendPhotoBar(brand, id);
+  return purchaseBar(`<button class="btn btn-outlined btn-large" data-action="send-photo" data-label="${brand}" data-id="${id}" type="button">
+Mandale foto</button>`, true);
+}
+
+/* Fallida: no hay recibo ni detalle, solo «¿Qué pasó?». */
+function purchaseFailedFoot() {
+  return `
+    <div class="oky-flow-cta-bar is-order-voucher">
+      <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
+    </div>
+  `;
 }
 
 /* ── Cabecera del acuse ──────────────────────────────────
@@ -3766,14 +3820,15 @@ function purchaseHeader(state) {
       }
 
       ${
-        /* Solo en pagos de servicios, por ahora: el recibo (7600 ·
-           102195:136567) lleva siempre al detalle del pago. La factura se
-           abre desde ahí, con file-arrow-down, cuando algo salió. */
-        /* Toda compra de Guatemala tiene factura: servicios, vales de
-           monto, productos y lo que se sumó en el cross-selling. USA no
-           (su recibo es otro: sin quetzales ni tipo de cambio). */
-        state.lastReceipt && state.lastOrder.length && orderMarketOf(state) !== "US"
-          ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="svc-pay-detail" type="button" aria-label="Ver detalle del pago">${RECEIPT_SVG}</button>`
+        /* El recibo va en la poscompra exitosa, mixta o en proceso y
+           abre el recibo en el webview (para verlo o descargarlo). Si
+           todo falló no hay recibo: en su lugar va el ícono del detalle
+           de la compra (rectangle-list light), que abre esa pantalla; abajo,
+           solo «¿Qué pasó?». */
+        state.lastOrder.length && svcFailed(state)
+          ? `<button class="oky-flow-header-icon oky-flow-purchase-detail" data-action="svc-pay-detail" type="button" aria-label="Ver detalle de la compra">${DETAIL_SVG}</button>`
+          : state.lastReceipt && state.lastOrder.length
+          ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
           : `<span class="oky-flow-header-icon oky-flow-header-spacer" aria-hidden="true"></span>`
       }
     </header>
@@ -3960,7 +4015,8 @@ function screenPurchases(state, { celebrate = false, cashWin = false } = {}) {
       }
     </div>
 
-    ${/* La pila no lleva pie: el botón es del vale suelto. */ ""}
+    ${/* La pila lleva el mismo pie que el vale suelto. */ ""}
+    ${svcFailed(state) ? purchaseFailedFoot() : purchaseFoot(state)}
     ${navbar("", state)}
     ${purchaseOverlays(state, { celebrate, cashWin })}
   `;
@@ -3992,7 +4048,7 @@ function screenPurchasesMixed(state, { celebrate = false, cashWin = false } = {}
         ${hasNewVouchers(state) ? `<span class="header-icon-indicator-dot"></span>` : ""}
       </button>
       <h1 class="oky-flow-mixed-title">${V3_ROUTE ? "Mis compras" : "Tus compras"}</h1>
-      <button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="svc-pay-detail" type="button" aria-label="Ver detalle de la compra">${RECEIPT_SVG}</button>
+      <button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>
     </header>
     <div class="oky-flow-section">
       <section class="plateu-molecule is-static is-default oky-flow-order-plateu" role="tablist" aria-label="Estado de los pagos">
@@ -4118,6 +4174,7 @@ const CATEGORY_OF = {
   ebay: "tecnologia",
   homedepot: "hogar",
   target: "hogar",
+  cemaco: "hogar",
   lyft: "transporte",
   eegsa: "servicios",
   tigohogar: "servicios",
@@ -5033,7 +5090,7 @@ function valeExpiryLabel() {
   return `Vence ${String(d.getDate()).padStart(2, "0")} / ${MONTHS_SHORT[d.getMonth()]} / ${d.getFullYear()}`;
 }
 
-function okyCashActivity(state) {
+function okyCashActivity(state, { historial = false } = {}) {
   /* Aquí ya estás en la actividad, así que el CTA no lleva a ninguna
      parte: se queda como rótulo, invitando a conocer el programa.
      Si en el checkout está marcado OKY Cash, la tarjeta enseña lo que
@@ -5065,8 +5122,8 @@ function okyCashActivity(state) {
      (101537:38626 y 101537:38667): el chip se queda con la palabra y la
      moneda lleva encima la insignia que dice en qué dirección se movió
      el saldo. Antes la misma flecha salía dos veces en la misma fila. */
-  const chipFor = (positive) =>
-    positive ? { label: "Ganado", tone: "success" } : { label: "Usado", tone: "neutral" };
+  const chipFor = (positive, label) =>
+    positive ? { label: label || "Ganado", tone: "success" } : { label: "Usado", tone: "neutral" };
 
   /* Y la insignia, que viene del sistema de diseño con su círculo
      puesto: la verde hacia arriba (101556:3106) para lo que entra y la
@@ -5078,7 +5135,7 @@ function okyCashActivity(state) {
       ? { src: "oky-activity-up-aqua-oscuro.png", tone: "up" }
       : { src: "oky-activity-down.png", tone: "down" };
 
-  const historyRow = ({ date, amount, order, positive }) =>
+  const historyRow = ({ date, amount, order, positive, chip }) =>
     renderHistoryCard({
       key: "oky-cash",
       id: "99135:104411",
@@ -5090,7 +5147,7 @@ function okyCashActivity(state) {
          sale. La molécula ya acepta el tono por argumento. */
       amountTone: positive ? "credit" : "debit",
       meta: { type: "order", note: order },
-      chip: chipFor(positive),
+      chip: chipFor(positive, chip),
     });
 
   /* La lista arranca por orden, no por vale: una fila por compra con lo
@@ -5103,7 +5160,50 @@ function okyCashActivity(state) {
        número en rojo. La línea del pago ya no está en el desglose, vive
        en su propia card. */
     const debits = order.items.filter((i) => i.kind === "debit");
-    const credits = order.items.filter((i) => i.kind !== "debit");
+    const credits = order.items.filter((i) => i.kind !== "debit" && i.kind !== "refund");
+    /* Lo que volvió de una compra que falló (HIS-46): entra al saldo,
+       así que es un movimiento con su card, su chip «Reembolso» y el
+       desglose de qué falló detrás de «Por qué volvió». */
+    const refunds = order.items.filter((i) => i.kind === "refund");
+    const refundId = `${order.id}#reembolso`;
+    const refundOpen = state.openOrders.includes(refundId);
+    const refundCard = refunds.length
+      ? `
+        <div class="oky-flow-order has-panel ${refundOpen ? "is-open" : ""}" data-action="toggle-order"
+          data-order="${refundId}" role="button" tabindex="0" aria-expanded="${refundOpen}">
+          ${historyRow({
+            date: order.date,
+            amount: `+ ${money(refunds.reduce((sum, i) => sum + (i.value || 0), 0))}`,
+            order: order.id,
+            positive: true,
+            chip: "Reembolso",
+          })}
+          <div class="oky-flow-order-panel">
+            <span class="oky-flow-order-toggle">
+              Por qué volvió
+              <i class="fa-solid fa-chevron-${refundOpen ? "up" : "down"}" aria-hidden="true"></i>
+            </span>
+            ${
+              refundOpen
+                ? `<ul class="oky-flow-order-detail">
+                    ${refunds
+                      .flatMap((i) => i.detail || [])
+                      .map(
+                        (i) => `
+                      <li class="oky-flow-order-line">
+                        <span>${i.label}</span>
+                        <span class="is-credit">${i.amount}</span>
+                      </li>
+                    `,
+                      )
+                      .join("")}
+                  </ul>`
+                : ""
+            }
+          </div>
+        </div>
+      `
+      : "";
 
     const spent = debits.reduce((sum, i) => sum + (i.value || 0), 0);
     const earned = credits.reduce((sum, i) => sum + (i.value || 0), 0);
@@ -5156,7 +5256,8 @@ function okyCashActivity(state) {
       `
         : debitRow;
 
-    if (!credits.length) return debitCard;
+    /* Como en HIS-01: lo ganado, lo usado y, al final, lo que volvió. */
+    if (!credits.length) return `${debitCard}${refundCard}`;
 
     /* También con un solo movimiento se despliega: que unas órdenes
        abran y otras no obliga a adivinar cuáles esconden algo. Abrir y
@@ -5200,6 +5301,7 @@ function okyCashActivity(state) {
         </div>
       </div>
       ${debitCard}
+      ${refundCard}
     `;
   };
 
@@ -5216,7 +5318,7 @@ function okyCashActivity(state) {
 
           return `
           <div class="oky-flow-history-group">
-            <h2 class="oky-flow-history-label">${group.label}</h2>
+            <h2 class="oky-flow-history-label">${historial ? histMonthOf(orders[0].date) : group.label}</h2>
             ${orders.map(orderRow).join("")}
           </div>
         `;
@@ -5230,6 +5332,14 @@ function okyCashActivity(state) {
      Métodos de pago para que los dos caigan a la misma altura al cambiar
      de pestaña. Explica cómo se empieza a ganar y manda a las gift cards
      de USA. */
+  /* En el Historial no va la tarjeta de saldo: arriba están las
+     pestañas, y el vacío es el de HIS-42 («Aún no tienes movimientos»). */
+  if (historial) {
+    return groups.length
+      ? histActivityFrame(`<div class="oky-flow-history">${rows}</div>`)
+      : histEmptyState("cash");
+  }
+
   if (!groups.length) {
     return `
     <div class="oky-flow-section is-cash-empty" style="gap:8px">
@@ -5267,6 +5377,416 @@ function okyCashActivity(state) {
 
       <div class="oky-flow-history">${rows}</div>
     </div>
+  `;
+}
+
+/* ── Historial (Menú › Historial · MARS 9082:102253) ──────
+   Cada orden pagada en el prototipo queda aquí, en la pestaña de lo que
+   compró: OKY Cash (los movimientos del saldo), Gift Cards (USA), OKY
+   Vales (Guatemala) y Servicios. Una orden que junta vales y un pago de
+   servicio sale en las dos pestañas, cada una con lo suyo.
+
+   La card es «History Card / Orden» de MARS (9121:101468): avatar de
+   para quién fue, fecha, número de orden y destinatario, el monto y el
+   chevron. Abierta, cada ítem es «History Card / Ítem» con su pastilla
+   de «History Card / Estado» (sin ícono, color semántico) y su ⋮, que
+   abre la hoja «Sheet / Opciones del vale» que le toca a ese estado
+   (tabla 9124:101141). Al pie, el reembolso, el OKY Cash ganado o el
+   código promocional. */
+
+const HIST_TABS = WALLET_TABS;
+
+/* El vacío de cada pestaña (HIS-42…45): mismo «Wallet / Estado vacío»
+   de Mis compras, con su copy y su botón. */
+const HIST_EMPTY = {
+  cash: {
+    art: "oky-cash-coin.png",
+    title: "Aún no tienes movimientos",
+    note: "Cuando ganes o uses OKY Cash, cada movimiento aparece aquí con su orden.",
+    cta: "Explorar gift cards de USA",
+    action: "nav:home",
+  },
+  gift: {
+    art: "wallet-tab-giftcards.png",
+    title: "Aún no compras gift cards",
+    note: "Aquí verás cada compra de gift cards de USA, con su detalle y su recibo.",
+    cta: "Explorar gift cards de USA",
+    action: "nav:home",
+  },
+  vales: {
+    art: "wallet-tab-vales.png",
+    title: "Aún no compras OKY Vales",
+    note: "Aquí verás los vales para comer o recargar que compres, con su estado.",
+    cta: "Explorar OKY Vales",
+    action: "nav:homegua",
+  },
+  servicios: {
+    art: "wallet-tab-servicios.png",
+    title: "Aún no pagas servicios",
+    note: "Aquí verás tus pagos de luz, agua o internet, con su comprobante.",
+    cta: "Pagar un servicio",
+    action: "nav:homegua",
+  },
+};
+
+function histEmptyState(tab) {
+  const copy = HIST_EMPTY[tab] || HIST_EMPTY.gift;
+  return `
+    <div class="oky-flow-section oky-hist-empty">
+      <div class="oky-flow-cash-empty is-wallet${tab === "cash" ? " is-cash" : ""}">
+        <span class="oky-flow-cash-empty-art"><img src="${copy.art}" alt="" /></span>
+        <h2 class="oky-flow-cash-empty-title">${copy.title}</h2>
+        <p class="oky-flow-cash-empty-note">${copy.note}</p>
+        <button class="btn btn-primary btn-large oky-flow-cash-empty-cta" data-action="${copy.action}" type="button">
+          ${copy.cta}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+/* «ACTIVIDAD» con Filtrar y el buscador, como en HIS-01 / HIS-08. */
+function histActivityFrame(inner) {
+  return `
+    <div class="oky-flow-section oky-hist-list">
+      <div class="oky-flow-home-head">
+        <span class="oky-flow-section-head" style="padding:0">ACTIVIDAD</span>
+        <button class="btn btn-outlined btn-small" type="button">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>&nbsp;Filtrar
+        </button>
+      </div>
+      <div class="input-wrapper" style="width:100%">
+        <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+        <input class="input-field search-input search-input-empty" value="" placeholder="Buscar" readonly />
+      </div>
+      ${inner}
+    </div>
+  `;
+}
+
+/* «03 / DIC / 2026» → «DICIEMBRE 2026»: el Historial nombra el mes
+   siempre, también el que corre. */
+function histMonthOf(date) {
+  const [, mon, year] = String(date || "").split(" / ");
+  const at = MONTHS_SHORT.indexOf(mon);
+  return at >= 0 ? `${MONTHS_LONG[at]} ${year}` : String(date || "");
+}
+
+/* A qué pestaña va cada ítem de la orden. */
+function histSectionOf(p) {
+  if (p.corr) return "servicios";
+  return sectionOfVoucher(p.productKey);
+}
+
+/* Si el vale ya se marcó como usado (el mismo interruptor de Mis
+   compras: lo marcado aquí se ve allá y al revés). */
+function histIsUsed(state, p) {
+  if (!state.purchases.some((x) => x.id === p.id)) return false;
+  return state.archivedVouchers.includes(unitId(p.productKey, unitOfPurchase(state, p)));
+}
+
+/* El estado de cada ítem, con lo decidido en la tabla de MARS:
+   · Fallido: la compra o el pago no se hizo.
+   · Pagado: pago de servicio.
+   · Gift card de USA y vale de GT cuyo canje no podemos trackear
+     (Cemaco): «Sin usar» hasta que se marca, y entonces «Usada».
+   · Recarga telco (Tigo, yayo): «Exitoso», ya se acreditó.
+   · El resto de vales de GT tienen estado en tiempo real (cashi):
+     «Sin canjear». */
+function histStatus(state, p) {
+  if (p.failed) return "Fallido";
+  if (p.corr || sectionOfVoucher(p.productKey) === "servicios") return "Pagado";
+  const product = PRODUCTS[p.productKey] || {};
+  if (sectionOfVoucher(p.productKey) === "gift" || product.untracked) {
+    return histIsUsed(state, p) ? "Usada" : "Sin usar";
+  }
+  if (p.productKey === "tigo" || product.telco) return "Exitoso";
+  return "Sin canjear";
+}
+
+const HIST_TONE = {
+  Exitoso: "success",
+  Reembolsado: "success",
+  Pagado: "success",
+  "Sin canjear": "info",
+  "Sin usar": "info",
+  "En proceso": "info",
+  Canjeado: "neutral",
+  Usada: "neutral",
+  Expirado: "warning",
+  Agotado: "warning",
+  Fallido: "error",
+};
+
+/* Qué hoja abre el ⋮ de cada estado (columna «Opciones ⋮» de la tabla).
+   «Marcar como usada» solo es de lo que se compró para uno mismo: lo
+   comprado para otros lo usa otra persona. */
+function histSheetOf(state, p) {
+  const status = histStatus(state, p);
+  if (status === "Fallido") return "fallido";
+  if (status === "Pagado") return "servicios";
+  if ((status === "Sin usar" || status === "Usada") && p.forSelf) return "giftcard";
+  return "default";
+}
+
+/* Marca, producto, logo y fondo de un ítem, en el formato de MARS:
+   «Krispy Kreme · eGift Card $50», «Cemaco · Vale de Q300»,
+   «Tigo · Recarga de Q70», «EEGSA · Pago a servicios por Q144». */
+function histItemText(p) {
+  const product = PRODUCTS[p.productKey] || {};
+  const brand = payDetailBrandOf(p);
+  const q = (v) => `Q${bigQuetzal(Number(v) || 0)}`;
+  let what;
+  if (p.corr) what = `Pago a servicios por ${q(p.quetzales)}`;
+  else if (product.food) what = product.label;
+  else if (p.productKey === "tigo") what = p.quetzales != null ? `Recarga de ${q(p.quetzales)}` : `Recarga de ${money(p.amount)}`;
+  else if (product.quetzal) what = `${product.telco ? "Recarga" : "Vale"} de ${q(p.quetzales)}`;
+  else what = `eGift Card $${bigAmount(Number(p.amount) || 0)}`;
+  const bg = product.food ? "#ffffff" : product.bg || "#ffffff";
+  return { brand: brand.label, what, art: brand.art, bg };
+}
+
+/* Las cards de una pestaña: una por orden, solo con lo de esa sección. */
+function histCards(state, tab) {
+  return state.orders
+    .map((order) => {
+      const items = order.items.map((p, idx) => ({ p, idx })).filter(({ p }) => histSectionOf(p) === tab);
+      if (!items.length) return null;
+      const sections = [...new Set(order.items.map(histSectionOf))];
+      return { id: `${order.num}:${tab}`, order, tab, items, solo: sections.length === 1, first: sections[0] === tab };
+    })
+    .filter(Boolean);
+}
+
+/* Las cuentas de servicio se nombran por proveedor: «EEGSA», «EMPAGUA». */
+function histWhoOf(state, card) {
+  const { order, items } = card;
+  if (card.tab === "servicios") {
+    return [...new Set(items.map(({ p }) => (PRODUCTS[p.productKey] || {}).label).filter(Boolean))].join(", ");
+  }
+  const other = items.find(({ p }) => !p.forSelf);
+  if (!other) return "Mi número";
+  return other.p.to || (order.recipient && order.recipient !== "Para mí" ? order.recipient : "Mi número");
+}
+
+/* Avatar de la card: el emoji de para quién fue o, en servicios, el
+   ícono 3D del servicio (Ícono servicio 3D de MARS). */
+function histAvatarOf(card) {
+  if (card.tab === "servicios") {
+    const key = (card.items[0] || {}).p.productKey;
+    const src = key === "empagua" ? "servicio-3d-agua.png" : key === "eegsa" ? "servicio-3d-electrica.png" : "pagos-ic-servicios.png";
+    return `<span class="oky-hist-avatar is-service"><img src="${src}" alt="" /></span>`;
+  }
+  const self = card.items.every(({ p }) => p.forSelf);
+  return `<span class="oky-hist-avatar"><img src="${self ? "oky-emoji-para-mi.png" : "oky-emoji-para-otros.png"}" alt="" /></span>`;
+}
+
+function histItemRow(state, card, { p, idx, units }) {
+  const t = histItemText(p);
+  const status = histStatus(state, p);
+  const ref = `${card.order.num}:${idx}`;
+  return `
+    <div class="oky-hist-item${p.failed ? " is-failed" : ""}">
+      <button class="oky-hist-item-main" data-action="hist-item" data-ref="${ref}" type="button"
+        aria-label="Ver ${escapeHtml(t.brand)}, ${escapeHtml(t.what)}">
+        <span class="oky-hist-logo" style="background:${t.bg}">
+          <img src="${t.art}" alt="" />
+          ${p.failed ? `<span class="oky-hist-x" aria-hidden="true"><i class="fa-solid fa-circle-xmark"></i></span>` : ""}
+        </span>
+        <span class="oky-hist-text">
+          <span class="oky-hist-brand">${escapeHtml(t.brand)}</span>
+          <span class="oky-hist-product">${units > 1 ? `${units} × ` : ""}${escapeHtml(t.what)}</span>
+        </span>
+      </button>
+      <span class="oky-hist-pill is-${HIST_TONE[status] || "success"}">${status}</span>
+      <button class="oky-hist-more" data-action="hist-menu" data-ref="${ref}" type="button" aria-label="Opciones de ${escapeHtml(t.brand)}">
+        <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+      </button>
+    </div>
+  `;
+}
+
+/* Al pie de la card, lo que movió el dinero además de lo comprado. Un
+   pago mixto se reembolsa por método: una fila por tarjeta y otra por
+   OKY Cash, nunca juntas. */
+function histFooters(card) {
+  const { order } = card;
+  const failed = card.items.some(({ p }) => p.failed);
+  const coin = `<img class="oky-hist-foot-coin" src="oky-cash-coin.png" alt="" />`;
+  const rows = [];
+  if (failed && order.cardRefund > 0) {
+    rows.push(`<div class="oky-hist-foot is-card"><i class="fa-solid fa-building-columns" aria-hidden="true"></i><span>Reembolso a tu tarjeta</span><strong>${money(order.cardRefund)}</strong></div>`);
+  }
+  if (failed && order.cashRefund > 0) {
+    rows.push(`<div class="oky-hist-foot is-cash">${coin}<span>Reembolso en OKY Cash</span><strong>${money(order.cashRefund)}</strong></div>`);
+  }
+  if (order.earned > 0 && card.tab === "gift") {
+    rows.push(`<div class="oky-hist-foot is-cash">${coin}<span>OKY Cash ganado</span><strong>+${money(order.earned)}</strong></div>`);
+  }
+  if (order.promoOff > 0 && card.first) {
+    rows.push(`<div class="oky-hist-foot is-promo"><i class="fa-solid fa-tag" aria-hidden="true"></i><span>Código promocional</span><strong>−${money(order.promoOff)}</strong></div>`);
+  }
+  return rows.join("");
+}
+
+function histOrderCard(state, card) {
+  const open = state.hist.open.includes(card.id);
+  const amount = card.solo ? card.order.total : card.items.reduce((sum, { p }) => sum + (p.amount || 0), 0);
+  /* Las unidades iguales de una misma línea (tres hamburguesas) van en
+     una fila; las gift cards no, que cada una se marca por su cuenta. */
+  const rows = [];
+  card.items.forEach(({ p, idx }) => {
+    const status = histStatus(state, p);
+    const k = `${p.productKey}|${p.amount}|${p.quetzales}|${status}`;
+    const same = sectionOfVoucher(p.productKey) !== "gift" && !p.corr && rows.find((r) => r.k === k);
+    if (same) same.units += 1;
+    else rows.push({ k, p, idx, units: 1 });
+  });
+  return `
+    <article class="oky-hist-card${open ? " is-open" : ""}${state.hist.flash === card.id ? " is-flash" : ""}" data-card="${card.id}">
+      <button class="oky-hist-head" data-action="hist-toggle" data-id="${card.id}" type="button" aria-expanded="${open}">
+        ${histAvatarOf(card)}
+        <span class="oky-hist-titles">
+          <span class="oky-hist-date">${card.order.date}</span>
+          <span class="oky-hist-note">#${card.order.num} · ${escapeHtml(histWhoOf(state, card))}</span>
+        </span>
+        <span class="oky-hist-amount">${money(amount)}</span>
+        <i class="fa-solid fa-chevron-${open ? "down" : "right"} oky-hist-go" aria-hidden="true"></i>
+      </button>
+      ${
+        open
+          ? `<hr class="oky-hist-divider" />
+      <div class="oky-hist-items">${rows.map((r) => histItemRow(state, card, r)).join("")}</div>
+      ${histFooters(card)}`
+          : ""
+      }
+    </article>
+  `;
+}
+
+function histOrders(state, tab) {
+  const cards = histCards(state, tab);
+  if (!cards.length) return histEmptyState(tab);
+  const groups = [];
+  cards.forEach((card) => {
+    const label = histMonthOf(card.order.date);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.cards.push(card);
+    else groups.push({ label, cards: [card] });
+  });
+  return histActivityFrame(`
+    <div class="oky-flow-history">
+      ${groups
+        .map(
+          (g) => `
+        <div class="oky-flow-history-group">
+          <h2 class="oky-flow-history-label">${g.label}</h2>
+          ${g.cards.map((c) => histOrderCard(state, c)).join("")}
+        </div>`,
+        )
+        .join("")}
+    </div>
+  `);
+}
+
+/* La pestaña con la que abre: la de la última orden, o OKY Cash. */
+function histEntryOf(state) {
+  const last = state.orders[0];
+  if (!last) return { tab: "cash", open: [] };
+  const tab = histSectionOf(last.items[0]);
+  return { tab, open: [`${last.num}:${tab}`] };
+}
+
+/* Un ítem del Historial a partir de su referencia «orden:índice». */
+function histFind(state, ref) {
+  const [num, idx] = String(ref || "").split(":").map(Number);
+  const order = state.orders.find((o) => o.num === num);
+  const p = order ? order.items[idx] : null;
+  return order && p ? { order, p } : null;
+}
+
+function screenHistorial(state) {
+  const tab = HIST_TABS.some((t) => t.key === state.hist.tab) ? state.hist.tab : "cash";
+  return `
+    ${statusBar()}
+    ${titledHeader("Historial")}
+    <section class="plateu-molecule is-static is-default oky-flow-wallet-nav oky-hist-tabs" role="tablist" aria-label="Tipo de movimiento">
+      <div class="plateu-track is-static">
+        ${HIST_TABS.map(
+          (t) => `
+          <button class="plateu-item${t.key === tab ? " is-on" : ""}" type="button" role="tab"
+            data-action="hist-tab" data-section="${t.key}" aria-selected="${t.key === tab}">
+            <div class="plateu-icon-wrap"><img class="plateu-icon" src="${t.icon}" alt="" /></div>
+            ${t.key === tab ? `<span class="plateu-chip is-outlined">${t.label}</span>` : `<span class="plateu-label">${t.label}</span>`}
+          </button>
+        `,
+        ).join("")}
+      </div>
+    </section>
+    ${tab === "cash" ? okyCashActivity(state, { historial: true }) : histOrders(state, tab)}
+    ${navbar("", state)}
+  `;
+}
+
+/* «Sheet / Opciones del vale» (9079:139720): las acciones que tocan
+   según el estado del ítem. Los interruptores (marcar como usada, el
+   recordatorio de pago) cambian ahí mismo. */
+function histMenuSheet(state) {
+  const found = histFind(state, state.sheet.ref);
+  if (!found) return "";
+  const { p } = found;
+  const t = histItemText(p);
+  const kind = histSheetOf(state, p);
+  const ref = state.sheet.ref;
+  const row = (act, icon, label, style = "solid") => `
+    <button class="oky-flow-cardmenu-row oky-hist-sheet-row" data-action="hist-act" data-do="${act}" data-ref="${ref}" type="button">
+      <i class="fa-${style} fa-${icon} oky-hist-sheet-icon" aria-hidden="true"></i>
+      <span class="oky-flow-cardmenu-label">${label}</span>
+      <i class="fa-solid fa-chevron-right oky-flow-cardmenu-go" aria-hidden="true"></i>
+    </button>`;
+  const toggle = (act, icon, label, on) => `
+    <button class="oky-flow-cardmenu-row oky-hist-sheet-row oky-flow-switch${on ? " is-on" : ""}" data-action="hist-act" data-do="${act}" data-ref="${ref}"
+      type="button" role="switch" aria-checked="${on}">
+      <i class="fa-solid fa-${icon} oky-hist-sheet-icon" aria-hidden="true"></i>
+      <span class="oky-flow-cardmenu-label">${label}</span>
+      <span class="oky-flow-switch-track"><span class="oky-flow-switch-knob"></span></span>
+    </button>`;
+  const acc = p.corr ? state.svc.accounts[p.corr] : null;
+  const vale = sectionOfVoucher(p.productKey) !== "gift";
+  const rows =
+    kind === "fallido"
+      ? [
+          row("rebuy", "cart-shopping", p.corr ? "Pagar de nuevo" : "Volver a comprar"),
+          row("what", "circle-question", "¿Qué pasó?"),
+          row("detail", "magnifying-glass", "Ver detalle del vale"),
+          row("receipt", "file-invoice-dollar", "Enviar recibo"),
+        ]
+      : kind === "servicios"
+        ? [
+            row("payagain", "rotate-right", "Pagar de nuevo"),
+            row("detail", "magnifying-glass", "Ver detalle"),
+            acc ? toggle("reminder", "calendar-check", "Recordatorio de pago", !!acc.reminder) : "",
+            row("receipt", "file-invoice-dollar", "Enviar recibo"),
+          ]
+        : kind === "giftcard"
+          ? [
+              row("cart", "cart-shopping", "Agregar al carrito"),
+              toggle("used", "check-double", vale ? "Marcar como usado" : "Marcar como usada", histIsUsed(state, p)),
+              row("detail", "magnifying-glass", "Ver detalle"),
+              row("receipt", "file-invoice-dollar", "Enviar recibo"),
+            ]
+          : [
+              row("cart", "cart-shopping", "Agregar al carrito"),
+              row("photo", "camera", "Mándale foto"),
+              row("detail", "magnifying-glass", "Ver detalle del vale"),
+              row("receipt", "file-invoice-dollar", "Enviar recibo"),
+            ];
+  return `
+    <button class="oky-flow-sheet-backdrop" data-action="close-sheet" type="button" aria-label="Cerrar"></button>
+    <section class="oky-flow-cardmenu oky-hist-sheet" role="dialog" aria-modal="true" aria-label="Opciones de ${escapeHtml(t.brand)}">
+      <span class="oky-hist-sheet-handle" aria-hidden="true"></span>
+      ${rows.join("")}
+    </section>
   `;
 }
 
@@ -5549,12 +6069,13 @@ const SEARCH_CATALOG = {
     { key: "gua-ihop", label: "IHOP", art: "ihop.webp", action: "open-guapdp", product: "gua-ihop", tags: "comida desayuno" },
     { key: "gua-dominos", label: "Domino's", art: "dominos.png", action: "open-guapdp", product: "gua-dominos", tags: "comida pizza" },
     { key: "gua-yayo", label: "yayo", art: "yayo-card.webp", action: "open-guapdp", product: "gua-yayo", tags: "vale recargable tienda tendero" },
+    { key: "gua-cemaco", label: "Cemaco", art: "cemaco.png", action: "open-guapdp", product: "gua-cemaco", tags: "hogar ferreteria casa tienda" },
   ].map((brand) => ({ ...brand, tags: `${brand.tags} guatemala gt` })),
 };
 
 const SEARCH_NEWS = {
   usa: ["target", "gap", "amazon", "starbucks", "nike", "apple"],
-  gua: ["claro", "mcdonalds", "gua-pollocampero", "gua-pollogranjero", "gua-burgerking", "gua-claro"],
+  gua: ["claro", "mcdonalds", "gua-pollocampero", "gua-pollogranjero", "gua-burgerking", "gua-claro", "gua-cemaco"],
 };
 
 const escapeHtml = (text) =>
@@ -6158,10 +6679,15 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   /* Un pago fallido no queda en Mis compras: la poscompra lo lee de la
      orden recién pagada. */
   const failedPurchase = asPurchase && svcFailed(state) ? state.lastOrder[0] : null;
+  /* Desde el Historial (params.hist) la orden es esa, no la última
+     pagada: así un ítem que falló —que no está en Mis compras— se abre
+     con su sello de compra fallida. */
+  const histOrder = state.params.hist != null ? state.orders.find((o) => o.num === state.params.hist) : null;
+  const orderItems = histOrder ? histOrder.items : state.lastOrder;
   const purchase =
     failedPurchase ||
     (state.params.id
-      ? state.purchases.find((p) => p.id === state.params.id) || state.lastOrder.find((p) => p.id === state.params.id)
+      ? state.purchases.find((p) => p.id === state.params.id) || orderItems.find((p) => p.id === state.params.id)
       : state.purchases.filter((p) => p.productKey === state.params.key).slice(-1)[0]);
 
   /* Dos mazos según de dónde se entre: con id, los vales de la orden
@@ -6184,7 +6710,9 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
     { vales: "OKY Vale", servicios: "Servicio" }[
       sectionOfVoucher(purchase ? purchase.productKey : state.params.key)
     ] || "Gift Card";
-  const deck = state.params.id
+  const deck = histOrder
+    ? [{ id: state.params.id, key: purchase ? purchase.productKey : "" }]
+    : state.params.id
     ? state.lastOrder.map((p) => ({ id: p.id, key: p.productKey }))
     : wallet;
   const at = deck.findIndex((v) =>
@@ -6351,13 +6879,13 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   /* De acuse de compra la pantalla sigue siendo "Tus compras": es el
      mismo sitio al que se llega al pagar, solo que con el vale abierto
      en vez de la pila. */
-  const title = asPurchase ? (V3_ROUTE ? "Mis compras" : "Tus compras") : state.params.id ? "Detalle de la orden" : headerBrand;
+  const title = asPurchase ? (V3_ROUTE ? "Mis compras" : "Tus compras") : state.params.id && !histOrder ? "Detalle de la orden" : headerBrand;
   /* Abierto desde la pila de la poscompra (más de un vale en la orden):
      como en la matriz Unhappy path, arriba el toast de compra exitosa y
      la X que vuelve a la pila, sin interruptores, y abajo un solo botón:
      en USA "Ver historial" (todavía sin destino) y en Guatemala
      "Avísale a tu familiar". */
-  const fromOrder = !asPurchase && !!state.params.id;
+  const fromOrder = !asPurchase && !!state.params.id && !histOrder;
   const orderMarket = countryOfSection(section);
 
   const sharedOn = new Date()
@@ -6540,10 +7068,14 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           ? ""
           : V3_ROUTE
           ? asPurchase ||
-            /* En /miscompras "Marcar como usado" es solo de las gift cards
-               de USA en Para mí. Los OKY Vales, los productos y los
-               servicios no lo llevan, y Para otros tampoco. */
-            (V3_ROUTE && (state.params.deck !== "v3mio" || sectionOfVoucher(card.key) !== "gift"))
+            /* En /miscompras "Marcar como usado" es de las gift cards de
+               USA en Para mí y de los OKY Vales cuyo canje no podemos
+               trackear (Cemaco): de ninguno sabemos si ya se usó. Los
+               demás vales, los productos y los servicios no lo llevan, y
+               Para otros tampoco. */
+            (V3_ROUTE &&
+              (state.params.deck !== "v3mio" ||
+                (sectionOfVoucher(card.key) !== "gift" && !(PRODUCTS[card.key] || {}).untracked)))
             ? ""
             : `<div class="oky-flow-voucher-actions is-single">
         <button class="oky-flow-switch${archived ? " is-on" : ""}" data-action="toggle-archived"
@@ -6591,7 +7123,9 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
       }
     </div>
     ${
-      failed
+      failed && asPurchase
+        ? purchaseFailedFoot()
+        : failed
         ? `<div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
@@ -6631,13 +7165,13 @@ function orderVoucherHeader({ failed = false, service = false } = {}) {
 }
 
 /* Pie del vale abierto desde la pila: en USA "Ver historial", que
-   todavía no lleva a ningún sitio porque el historial no existe en el
-   prototipo; en Guatemala "Mandale foto", que sí funciona. */
+   abre el Historial con esta orden desplegada; en Guatemala "Mandale
+   foto". */
 function orderVoucherFoot(market, brand = "", id = "") {
   if (market !== "US") return sendPhotoBar(brand, id);
   return `
     <div class="oky-flow-cta-bar is-order-voucher">
-      <button class="btn btn-outlined btn-large is-inert" type="button" aria-disabled="true" tabindex="-1">
+      <button class="btn btn-outlined btn-large" data-action="open-historial" type="button">
         Ver historial
       </button>
     </div>
@@ -6809,14 +7343,17 @@ const CONFIRM_SHEETS = {
   },
   archive: {
     art: "oky-archive-hands.png",
-    /* Mis compras marca como usado (24/11 vuelve de «Archivar»). Solo
-       lo llevan las gift cards de USA en Para mí: va en femenino. */
-    title: () => (V3_ROUTE ? "¿Ya la usaste?" : "¿Deseas guardarla?"),
-    note: () =>
+    /* Mis compras marca como usado (24/11 vuelve de «Archivar»). Lo
+       llevan las gift cards de USA en Para mí (en femenino) y los OKY
+       Vales cuyo canje no podemos trackear, como Cemaco (en masculino). */
+    title: (state) => (V3_ROUTE ? (archiveIsVale(state) ? "¿Ya lo usaste?" : "¿Ya la usaste?") : "¿Deseas guardarla?"),
+    note: (state) =>
       V3_ROUTE
-        ? "La pasamos a la sección de usados sin perderla: la encuentras ahí cuando quieras."
+        ? archiveIsVale(state)
+          ? "Lo pasamos a la sección de usados sin perderlo: lo encuentras ahí cuando quieras."
+          : "La pasamos a la sección de usados sin perderla: la encuentras ahí cuando quieras."
         : "La quitamos de en medio sin perderla: la encuentras cuando quieras en la sección de guardados.",
-    confirm: () => (V3_ROUTE ? "Sí, ya la usé" : "Guardar"),
+    confirm: (state) => (V3_ROUTE ? (archiveIsVale(state) ? "Sí, ya lo usé" : "Sí, ya la usé") : "Guardar"),
     dismiss: "Ahora no",
     action: "confirm-archive",
   },
@@ -6880,6 +7417,13 @@ function filterSheet(state) {
 
 /* Un texto de hoja puede depender del estado (p. ej. «la» / «lo»). */
 const sheetText = (value, state) => (typeof value === "function" ? value(state) : value);
+
+/* ¿Lo que se marca como usado es un OKY Vale (Cemaco) y no una gift
+   card? Decide el «lo» o «la» de la hoja. */
+function archiveIsVale(state) {
+  const key = state && state.sheet && state.sheet.key;
+  return !!key && sectionOfVoucher(key) !== "gift";
+}
 
 function confirmSheet(state) {
   const sheet = CONFIRM_SHEETS[state.sheet.type];
@@ -7794,8 +8338,7 @@ function svcBell(state) {
 
 /* ── Detalle del pago fallido (7600 · 102195:137800) ─────────
    Quién, cuándo y cuánto; la marca con la equis roja; y el reembolso a
-   la tarjeta en verde. Sin factura: el pago no se hizo. «Ver historial»
-   todavía no lleva a ningún lado. */
+   la tarjeta en verde. «Ver historial» todavía no lleva a ningún lado. */
 /* La marca de una línea del detalle: un producto de comida va con su
    marca (FOOD_BRANDS: logo y nombre); vales, recargas y servicios ya
    son la marca. */
@@ -7812,8 +8355,9 @@ function payDetailSheet(state) {
      servicio se cobró por los que sí salieron). Todo fallido: el
      reembolso es todo lo cobrado. */
   /* Tres casos: todo bien (102195:136480: la fecha, el total sumado de
-     todos, la factura y cada pago), todo mal (102195:137800: sin
-     factura, con reembolso) y mixto (102195:138069). */
+     todos y cada pago), todo mal (102195:137800: con reembolso) y mixto
+     (102195:138069). La exitosa y la mixta llevan el recibo arriba a la
+     derecha; la que falló entera no, porque no hay recibo. */
   const mixed = orderMixed(state);
   const allFailed = svcFailed(state);
   const allOk = !mixed && !allFailed;
@@ -7849,13 +8393,11 @@ function payDetailSheet(state) {
           </div>
           <p class="oky-flow-paydetail-amount">${money(paid)}</p>
           ${
-            /* Con algo procesado sí hay factura: file-arrow-down la abre
-               en el webview. Todo fallido no tiene. */
-            !allFailed
-              ? `<button class="oky-flow-paydetail-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">
-            <i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
-          </button>`
-              : ""
+            /* El recibo (para verlo o descargarlo), con el mismo ícono
+               receipt de la poscompra. Si todo falló no hay recibo y no va. */
+            allFailed
+              ? ""
+              : `<button class="oky-flow-paydetail-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
           }
         </div>
         ${rows
@@ -7902,7 +8444,7 @@ function payDetailSheet(state) {
       <button class="btn btn-primary btn-large oky-flow-paydetail-help" type="button">
         <img src="oky-whatsapp-ayuda.png" alt="" /> Ayuda
       </button>
-      <button class="btn btn-outlined btn-large is-inert" type="button" aria-disabled="true">Ver historial</button>
+      <button class="btn btn-outlined btn-large" data-action="open-historial" type="button">Ver historial</button>
     </div>
     </section>
   `;
@@ -8479,6 +9021,7 @@ function renderScreen(state) {
     case "empagua": return screenEegsa(state, "empagua");
     case "svcconsulta": return screenSvcConsulta(state);
     case "svcreminders": return screenSvcReminders(state);
+    case "historial": return screenHistorial(state);
     default: return screenHome(state);
   }
 }
@@ -8723,6 +9266,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
                   ? svcMenuSheet(state)
                   : state.sheet.type === "contactmenu"
                   ? contactMenuSheet(state)
+                  : state.sheet.type === "histmenu"
+                  ? histMenuSheet(state)
                   : state.sheet.type === "cardmenu"
                 ? cardMenuSheet(state)
                 : confirmSheet(state)
@@ -9771,8 +10316,51 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
      confirmación ya explicó a dónde va el vale, y de vuelta en el
      wallet se ve que ya no está. Para recuperarlo está el filtro de
      archivados, con su "Desarchivar". */
+  /* Abre un ítem del Historial: el vale tal como está en Mis compras
+     (mismo interruptor, mismo compartir) o, si falló y no llegó a Mis
+     compras, con su sello de compra fallida. Con photo, además, lanza
+     «Mándale foto» sobre el vale abierto. */
+  function histOpenItem(ref, { photo = false } = {}) {
+    const found = histFind(state, ref);
+    if (!found) return;
+    const { order, p } = found;
+    state.sheet = null;
+    state.claritaMuted = false;
+    const owned = state.purchases.find((x) => x.id === p.id);
+    if (!owned) return go("voucher", { id: p.id, hist: order.num });
+    const key = p.productKey;
+    const unit = unitOfPurchase(state, owned);
+    seeVoucher(key, unit);
+    const deck = V3_ROUTE ? (p.forSelf ? "v3mio" : "v3comp") : sectionOfVoucher(key);
+    go("voucher", { key, unit, deck });
+    if (photo) {
+      const shot = root.querySelector('[data-action="send-photo"]');
+      if (shot) setTimeout(() => shot.click(), 300);
+    }
+  }
+
+  /* «Volver a comprar»: el PDP de lo mismo, con el mismo monto. */
+  function histRebuy(p) {
+    const product = PRODUCTS[p.productKey] || {};
+    if (product.food) return go("foodpdp", { product: p.productKey });
+    if (p.productKey === "tigo") {
+      if (state.amounts.tigo == null) state.amounts.tigo = TIGO_DEFAULT_AMOUNT;
+      return go("tigopdp");
+    }
+    if (product.quetzal) {
+      state.amounts[p.productKey] = p.quetzales != null ? p.quetzales : GUA_VALE_DEFAULT;
+      return go("guapdp", { product: p.productKey });
+    }
+    state.amounts[p.productKey] = p.amount;
+    return go("pdp", { product: p.productKey });
+  }
+
   function archiveVoucher(id) {
     if (!state.archivedVouchers.includes(id)) state.archivedVouchers.push(id);
+
+    /* Marcado desde el Historial, la pantalla se queda donde estaba: la
+       pastilla del ítem pasa a «Usada» ahí mismo. */
+    if (state.screen === "historial") return render({ keepScroll: true });
 
     /* Archivando desde el detalle de la compra recién pagada, la
        pantalla se queda con el siguiente vale de esa orden: guardar uno
@@ -10431,6 +11019,9 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     state.orderIndex = 0;
     const total = cartTotal(state);
     const used = appliedOkyCash(state);
+    /* Lo que rebajó el código: el Historial lo enseña al pie de la card
+       («Código promocional −$5.00»). Se lee antes de vaciar el carrito. */
+    const promoOff = appliedPromo(state);
     /* Solo lo pagado con tarjeta genera cashback. */
     const byCardShare = total > 0 ? (total - used) / total : 0;
     let earned = 0;
@@ -10603,9 +11194,52 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     });
     svcRelabel(state.svc);
 
-    state.okyCashBalance = state.okyCashBalance - used + earned;
+    /* Lo que falló se devuelve, y un pago mixto se devuelve por método:
+       primero vuelve el OKY Cash que se usó y el resto a la tarjeta. Si
+       todo falló, también vuelve el costo por servicio. El OKY Cash
+       devuelto es un movimiento más («Reembolso», HIS-46). */
+    const failedLines = state.lastOrder.filter((p) => p.failed);
+    const allFailed = state.lastOrder.length > 0 && failedLines.length === state.lastOrder.length;
+    const refund = Math.min(
+      failedLines.reduce((sum, p) => sum + p.amount, 0) + (allFailed ? (state.lastReceipt || {}).fee || 0 : 0),
+      total,
+    );
+    const cashRefund = Math.round(Math.min(used, refund) * 100) / 100;
+    const cardRefund = Math.round((refund - cashRefund) * 100) / 100;
+    if (cashRefund > 0) {
+      state.activity.unshift({
+        date: stamp(0),
+        group: monthGroup(0),
+        amount: `+ ${money(cashRefund)}`,
+        order,
+        kind: "refund",
+        label: "Reembolso",
+        value: cashRefund,
+        detail: failedLines.map((p) => ({ label: payDetailBrandOf(p).label, amount: `+ ${money(Math.min(p.amount, cashRefund))}` })),
+      });
+    }
+
+    state.okyCashBalance = state.okyCashBalance - used + earned + cashRefund;
     state.lastEarned = earned;
     state.cashUnseen = earned > 0;
+    /* La orden entra al Historial tal como quedó: sus ítems (también
+       los fallidos, que no llegan a Mis compras), el recibo y lo que
+       movió de OKY Cash. La más nueva va primero. */
+    state.orders.unshift({
+      num: 11112440 + state.orderSeq,
+      order,
+      at: Date.now(),
+      date: stamp(0),
+      items: state.lastOrder.map((p) => ({ ...p })),
+      receipt: state.lastReceipt ? { ...state.lastReceipt } : null,
+      recipient: recipientOf(state).name,
+      total,
+      used,
+      promoOff,
+      earned,
+      cashRefund,
+      cardRefund,
+    });
     state.cart = [];
     state.okyCashEnabled = false;
     state.okyCashApplied = 0;
@@ -10874,6 +11508,141 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "open-menu") {
       state.menuOpen = true;
       return render({ keepScroll: true });
+    }
+
+    /* ── Historial ─────────────────────────────────────────
+       Desde el Menú abre en la pestaña de la última orden, con ella
+       desplegada; desde la poscompra («Ver historial»), además, la
+       resalta un momento para que se vea cuál es. */
+    if (action === "menu:historial" || action === "open-historial") {
+      const entry = histEntryOf(state);
+      state.hist.tab = entry.tab;
+      state.hist.open = entry.open;
+      state.hist.flash = action === "open-historial" ? entry.open[0] || null : null;
+      state.sheet = null;
+      state.payDetail = null;
+      leavePurchase("historial");
+      if (state.hist.flash) setTimeout(() => (state.hist.flash = null), 2000);
+      return;
+    }
+
+    if (action === "hist-tab") {
+      const tab = el.dataset.section;
+      state.hist.tab = tab;
+      state.hist.flash = null;
+      /* Cada pestaña abre con su orden más reciente desplegada. */
+      const first = tab === "cash" ? null : histCards(state, tab)[0];
+      if (first && !state.hist.open.includes(first.id)) state.hist.open = [...state.hist.open, first.id];
+      return render();
+    }
+
+    if (action === "hist-toggle") {
+      const id = el.dataset.id;
+      state.hist.flash = null;
+      state.hist.open = state.hist.open.includes(id)
+        ? state.hist.open.filter((x) => x !== id)
+        : [...state.hist.open, id];
+      return render({ keepScroll: true });
+    }
+
+    if (action === "hist-menu") {
+      state.sheet = { type: "histmenu", ref: el.dataset.ref };
+      return render({ keepScroll: true });
+    }
+
+    if (action === "hist-item") return histOpenItem(el.dataset.ref);
+
+    if (action === "hist-act") {
+      const ref = el.dataset.ref;
+      const found = histFind(state, ref);
+      if (!found) return;
+      const { order, p } = found;
+      const what = el.dataset.do;
+      if (what === "detail") return histOpenItem(ref);
+      if (what === "photo") return histOpenItem(ref, { photo: true });
+      if (what === "receipt") {
+        /* El recibo de esa orden, en el mismo webview de la poscompra. */
+        state.sheet = null;
+        state.histOrder = order.num;
+        clearTimeout(webviewTimer);
+        state.webview = { phase: "loading", fresh: true, kind: "invoice" };
+        render({ keepScroll: true });
+        webviewTimer = setTimeout(() => {
+          if (!state.webview) return;
+          state.webview = { phase: navigator.onLine === false ? "error" : "ready", fresh: false, kind: "invoice" };
+          render({ keepScroll: true });
+        }, 900);
+        return;
+      }
+      if (what === "used") {
+        /* El mismo «Marcar como usado» de Mis compras: encenderlo
+           pregunta (¿Ya lo usaste?); apagarlo lo devuelve sin preguntar. */
+        const owned = state.purchases.find((x) => x.id === p.id);
+        if (!owned) return;
+        const unit = unitOfPurchase(state, owned);
+        const id = unitId(p.productKey, unit);
+        if (state.archivedVouchers.includes(id)) {
+          state.archivedVouchers = state.archivedVouchers.filter((k) => k !== id);
+          return render({ keepScroll: true });
+        }
+        state.sheet = { type: "archive", key: p.productKey, unit };
+        return render({ keepScroll: true });
+      }
+      if (what === "reminder") {
+        const acc = state.svc.accounts[p.corr];
+        if (!acc) return;
+        if (acc.reminder) {
+          state.sheet = { type: "svcoff", key: acc.corr };
+          return render({ keepScroll: true });
+        }
+        acc.reminder = true;
+        svcStamp(state.svc, acc, "onAt");
+        return render({ keepScroll: true });
+      }
+      if (what === "what") {
+        state.sheet = { type: "svcfail", key: p.corr || "", product: p.corr ? "" : p.productKey || "" };
+        return render({ keepScroll: true });
+      }
+      if (what === "payagain" || (what === "rebuy" && p.corr)) {
+        /* De vuelta al pago de ese número, ya escrito. */
+        state.sheet = null;
+        state.svc.corrInput = p.corr;
+        state.svc.scrollMemo = null;
+        const home = svcProviderOf(state.svc.accounts[p.corr]);
+        state.svc.provider = home;
+        return go(home);
+      }
+      if (what === "rebuy") {
+        state.sheet = null;
+        return histRebuy(p);
+      }
+      if (what === "cart") {
+        /* Agrega lo mismo, con el mismo monto, y abre el carrito. Si el
+           carrito es del otro país, o es comida o una recarga (que se
+           arman en su PDP), lleva al PDP: ahí el portero de mercado
+           pregunta lo que tenga que preguntar. */
+        state.sheet = null;
+        const product = PRODUCTS[p.productKey];
+        if (!product) return;
+        const market = product.country === "gua" ? "gua" : "usa";
+        const cartMarket = state.cart.length ? orderCountry(state) : market;
+        if (cartMarket !== market || product.food || p.productKey === "tigo") return histRebuy(p);
+        const amount = p.amount;
+        const tier = getTier(amount, product, state.promoLive);
+        state.amounts[product.key] = product.quetzal ? p.quetzales : amount;
+        state.cart = state.cart
+          .filter((item) => item.productKey !== product.key)
+          .concat({
+            productKey: product.key,
+            amount,
+            cashback: amount * tier.rate,
+            ...(p.quetzales != null ? { quetzales: p.quetzales } : {}),
+          });
+        state.beacon = "cart";
+        state.cartOpen = true;
+        return render({ keepScroll: true });
+      }
+      return;
     }
 
     if (action === "menu:wallet") {
@@ -12180,6 +12949,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "close-webview") {
       clearTimeout(webviewTimer);
       state.webview = null;
+      state.histOrder = null;
       return render({ keepScroll: true });
     }
 
@@ -12239,7 +13009,10 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
 
     /* Demo del pago fallido (Byron): el modal, corregir y el detalle. */
     if (action === "svc-what") {
-      const failedP = state.lastOrder.find((p) => p.failed) || {};
+      /* Desde el Historial, el ítem que se está mirando; si no, el que
+         falló en la última orden. */
+      const histP = state.screen === "voucher" && state.params.hist != null ? histFind(state, `${state.params.hist}:${(state.orders.find((o) => o.num === state.params.hist) || { items: [] }).items.findIndex((p) => p.id === state.params.id)}`) : null;
+      const failedP = (histP && histP.p) || state.lastOrder.find((p) => p.failed) || {};
       state.sheet = { type: "svcfail", key: failedP.corr || "", product: failedP.corr ? "" : failedP.productKey || "" };
       return render({ keepScroll: true });
     }
@@ -12376,8 +13149,9 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     /* Compartir el recibo: la misma captura y hoja de compartir del
        vale, con su propio mensaje y el enlace al recibo. */
     if (action === "share-invoice") {
-      if (!state.lastReceipt) return;
-      return takeVoucherShot({ invoice: state.lastReceipt.order });
+      const receipt = orderView(state).lastReceipt;
+      if (!receipt) return;
+      return takeVoucherShot({ invoice: receipt.order });
     }
     if (action === "close-order-voucher") {
       /* La X vuelve a la pila de la orden sin repetir la celebración. */
