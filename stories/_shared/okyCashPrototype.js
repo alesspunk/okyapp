@@ -1738,7 +1738,9 @@ const MENU_ITEMS = [
   /* La moneda va en sólido: Font Awesome Free no la trae en contorno y
      en Light caía a otro glifo. */
   { label: "OKY Cash", icon: "coins", style: "solid", action: "nav:okycash" },
-  { label: "Métodos de Pago", icon: "credit-card", action: "menu:methods" },
+  /* La sección se llama Mi billetera (sus pestañas: OKY Cash y Métodos
+     de pago); el menú la nombra igual. */
+  { label: "Mi billetera", icon: "wallet", action: "menu:methods" },
   /* Menú › Recordatorios (7500 · 99105:14317). */
   { label: "Recordatorios", icon: "calendar-check", action: "menu:reminders" },
   { label: "Notificaciones", icon: "bell" },
@@ -2375,7 +2377,8 @@ function screenHome(state) {
   const brandCard = (key, rate) => {
     const product = PRODUCTS[key];
     /* En el promo strip no va el sello: la marca agotada se pone en
-       gris y su chip dice «Agotado» (blanco con borde rojo). */
+       gris y su chip dice «AGOTADO», en mayúscula cerrada (blanco con
+       borde rojo). */
     if (CAMPAIGN_DEMO.soldOut.has(key)) {
       return `
         <div class="promo-strip-item oky-flow-brand-card is-sold-out" role="img" aria-label="${product.label}, agotado">
@@ -2383,7 +2386,7 @@ function screenHome(state) {
             <img src="${product.art}" alt="" />
           </span>
           <span class="token-brand promo-strip-brand">${product.label}</span>
-          <span class="oky-flow-brand-rate is-sold-out">Agotado</span>
+          <span class="oky-flow-brand-rate is-sold-out">AGOTADO</span>
         </div>
       `;
     }
@@ -5610,14 +5613,13 @@ const HIST_TONE = {
 };
 
 /* Qué hoja abre el ⋮ de cada estado (columna «Opciones ⋮» de la tabla).
-   «Marcar como usada» es de lo que se compró para uno mismo (lo
-   comprado para otros lo usa otra persona), salvo los vales sin tiempo
-   real (Cemaco), que se marcan también en Para otros. */
+   «Marcar como usada» es de todo lo que no podemos trackear (gift cards
+   de USA y Cemaco), sea Para mí o Para otros. */
 function histSheetOf(state, p) {
   const status = histStatus(state, p);
   if (status === "Fallido") return "fallido";
   if (status === "Pagado") return "servicios";
-  if ((status === "Sin usar" || status === "Usada") && (p.forSelf || (PRODUCTS[p.productKey] || {}).untracked)) return "giftcard";
+  if (status === "Sin usar" || status === "Usada") return "giftcard";
   return "default";
 }
 
@@ -5872,7 +5874,7 @@ function histMenuSheet(state) {
         : kind === "giftcard"
           ? [
               row("cart", "cart-shopping", "Agregar al carrito"),
-              /* Cemaco comprado Para otros conserva «Mándale foto». */
+              /* Lo comprado Para otros conserva «Mándale foto». */
               p.forSelf ? "" : row("photo", "camera", "Mándale foto"),
               toggle("used", "check-double", vale ? "Marcar como usado" : "Marcar como usada", histIsUsed(state, p)),
               row("detail", "magnifying-glass", "Ver detalle"),
@@ -7172,20 +7174,19 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           : V3_ROUTE
           ? asPurchase ||
             /* En /miscompras "Marcar como usado" es de las gift cards de
-               USA en Para mí y de los OKY Vales cuyo canje no podemos
-               trackear (Cemaco), estos también en Para otros: de ninguno
-               sabemos si ya se usó. Los demás vales, los productos y los
-               servicios no lo llevan. */
+               USA y de los OKY Vales cuyo canje no podemos trackear
+               (Cemaco), en Para mí y en Para otros: de ninguno sabemos si
+               ya se usó. Los demás vales, los productos y los servicios
+               no lo llevan. */
             (V3_ROUTE &&
-              ((PRODUCTS[card.key] || {}).untracked
-                ? !["v3mio", "v3comp"].includes(state.params.deck)
-                : state.params.deck !== "v3mio" || sectionOfVoucher(card.key) !== "gift"))
+              (!["v3mio", "v3comp"].includes(state.params.deck) ||
+                (sectionOfVoucher(card.key) !== "gift" && !(PRODUCTS[card.key] || {}).untracked)))
             ? ""
             : `<div class="oky-flow-voucher-actions is-single">
         <button class="oky-flow-switch${archived ? " is-on" : ""}" data-action="toggle-archived"
           data-key="${card.key}" data-unit="${slot}"
           type="button" role="switch" aria-checked="${archived}">
-          <span class="oky-flow-switch-label">Marcar como usado</span>
+          <span class="oky-flow-switch-label">${sectionOfVoucher(card.key) === "gift" ? "Marcar como usada" : "Marcar como usado"}</span>
           <span class="oky-flow-switch-track"><span class="oky-flow-switch-knob"></span></span>
         </button>
       </div>`

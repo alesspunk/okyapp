@@ -971,7 +971,7 @@ function menuSheet(state) {
     { label: "Recordatorios", icon: "bell", action: "menu:recordatorios", badge: due },
     { label: "Notificaciones", icon: "envelope", action: "menu:notifs" },
     { label: "Historial", icon: "clock-rotate-left" },
-    { label: "Métodos de Pago", icon: "credit-card" },
+    { label: "Mi billetera", icon: "wallet" },
     { label: "Perfil", icon: "user" },
     { label: "Ayuda", icon: "circle-question" },
   ];
