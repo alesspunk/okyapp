@@ -1651,6 +1651,11 @@ function titledHeader(title, { trailing = "", trailingAction = "", trailingHtml 
   `;
 }
 
+/* Acceso directo al Historial en la esquina de Mis compras y Mi
+   billetera: el mismo reloj del ítem del Menú. */
+const HIST_HEADER_BTN = `<button class="oky-flow-header-icon oky-flow-header-share" data-action="menu:historial"
+  type="button" aria-label="Ver historial"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></button>`;
+
 /* Header del PDP/Checkout: atrás + carrito con su contador. */
 function productHeader(state, { backAction = "back", title = "", small = false, cart = true, bell = false } = {}) {
   const count = state.cart.length;
@@ -4905,7 +4910,7 @@ function screenWallet(state) {
       /* Los interruptores de las dos propuestas. Apagados, el wallet
          es el de siempre —por tipo de vale—; el 2 pasa las pestañas a
          "para quién es" y el 3 a países. */
-      trailingHtml: !TEST_FEATURES.walletVersions ? "" : `
+      trailingHtml: !TEST_FEATURES.walletVersions ? HIST_HEADER_BTN : `
         <span class="oky-flow-walletvers">
           ${[2, 3]
             .map(
@@ -5689,12 +5694,13 @@ function histOrders(state, tab) {
   `);
 }
 
-/* La pestaña con la que abre: la de la última orden, o OKY Cash. */
+/* La pestaña con la que abre (la de la última orden, o OKY Cash) y la
+   card de esa orden, para resaltarla. Las cards abren siempre cerradas. */
 function histEntryOf(state) {
   const last = state.orders[0];
-  if (!last) return { tab: "cash", open: [] };
+  if (!last) return { tab: "cash", card: null };
   const tab = histSectionOf(last.items[0]);
-  return { tab, open: [`${last.num}:${tab}`] };
+  return { tab, card: `${last.num}:${tab}` };
 }
 
 /* Un ítem del Historial a partir de su referencia «orden:índice». */
@@ -5934,7 +5940,7 @@ function screenCashSolo(state) {
     ${statusBar()}
     ${/* Un solo título para las dos mitades: la pantalla es la
          billetera; el selector dice cuál de las dos se está mirando. */ ""}
-    ${titledHeader("Mi billetera")}
+    ${titledHeader("Mi billetera", { trailingHtml: HIST_HEADER_BTN })}
     ${cashSoloSeg(state)}
     ${methods ? cashSoloMethods(state) : okyCashActivity(state)}
     ${navbar("okycash", state)}
@@ -10339,6 +10345,34 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     }
   }
 
+  /* El país de un ítem del Historial: decide en qué carrito cabe. */
+  function histMarketOf(p) {
+    return (PRODUCTS[p.productKey] || {}).country === "gua" ? "gua" : "usa";
+  }
+
+  /* «Agregar al carrito»: lo mismo, con el mismo monto, y abre el
+     carrito. La comida y la recarga se arman en su PDP, así que van ahí.
+     El carrito ya es de este país (lo revisa hist-act antes). */
+  function histAddToCart(p) {
+    const product = PRODUCTS[p.productKey];
+    if (!product) return;
+    if (product.food || p.productKey === "tigo") return histRebuy(p);
+    const amount = p.amount;
+    const tier = getTier(amount, product, state.promoLive);
+    state.amounts[product.key] = product.quetzal ? p.quetzales : amount;
+    state.cart = state.cart
+      .filter((item) => item.productKey !== product.key)
+      .concat({
+        productKey: product.key,
+        amount,
+        cashback: amount * tier.rate,
+        ...(p.quetzales != null ? { quetzales: p.quetzales } : {}),
+      });
+    state.beacon = "cart";
+    state.cartOpen = true;
+    return render({ keepScroll: true });
+  }
+
   /* «Volver a comprar»: el PDP de lo mismo, con el mismo monto. */
   function histRebuy(p) {
     const product = PRODUCTS[p.productKey] || {};
@@ -11511,14 +11545,14 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     }
 
     /* ── Historial ─────────────────────────────────────────
-       Desde el Menú abre en la pestaña de la última orden, con ella
-       desplegada; desde la poscompra («Ver historial»), además, la
-       resalta un momento para que se vea cuál es. */
+       Desde el Menú abre en la pestaña de la última orden, con todas
+       las cards cerradas; desde la poscompra («Ver historial»), además,
+       resalta un momento la de esa orden para que se vea cuál es. */
     if (action === "menu:historial" || action === "open-historial") {
       const entry = histEntryOf(state);
       state.hist.tab = entry.tab;
-      state.hist.open = entry.open;
-      state.hist.flash = action === "open-historial" ? entry.open[0] || null : null;
+      state.hist.open = [];
+      state.hist.flash = action === "open-historial" ? entry.card : null;
       state.sheet = null;
       state.payDetail = null;
       leavePurchase("historial");
@@ -11530,18 +11564,16 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       const tab = el.dataset.section;
       state.hist.tab = tab;
       state.hist.flash = null;
-      /* Cada pestaña abre con su orden más reciente desplegada. */
-      const first = tab === "cash" ? null : histCards(state, tab)[0];
-      if (first && !state.hist.open.includes(first.id)) state.hist.open = [...state.hist.open, first.id];
+      /* Cada pestaña abre con todas sus cards cerradas. */
+      state.hist.open = [];
       return render();
     }
 
     if (action === "hist-toggle") {
       const id = el.dataset.id;
       state.hist.flash = null;
-      state.hist.open = state.hist.open.includes(id)
-        ? state.hist.open.filter((x) => x !== id)
-        : [...state.hist.open, id];
+      /* Acordeón: una sola card abierta a la vez. */
+      state.hist.open = state.hist.open.includes(id) ? [] : [id];
       return render({ keepScroll: true });
     }
 
@@ -11612,35 +11644,17 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
         state.svc.provider = home;
         return go(home);
       }
-      if (what === "rebuy") {
+      if (what === "rebuy" || what === "cart") {
         state.sheet = null;
-        return histRebuy(p);
-      }
-      if (what === "cart") {
-        /* Agrega lo mismo, con el mismo monto, y abre el carrito. Si el
-           carrito es del otro país, o es comida o una recarga (que se
-           arman en su PDP), lleva al PDP: ahí el portero de mercado
-           pregunta lo que tenga que preguntar. */
-        state.sheet = null;
-        const product = PRODUCTS[p.productKey];
-        if (!product) return;
-        const market = product.country === "gua" ? "gua" : "usa";
-        const cartMarket = state.cart.length ? orderCountry(state) : market;
-        if (cartMarket !== market || product.food || p.productKey === "tigo") return histRebuy(p);
-        const amount = p.amount;
-        const tier = getTier(amount, product, state.promoLive);
-        state.amounts[product.key] = product.quetzal ? p.quetzales : amount;
-        state.cart = state.cart
-          .filter((item) => item.productKey !== product.key)
-          .concat({
-            productKey: product.key,
-            amount,
-            cashback: amount * tier.rate,
-            ...(p.quetzales != null ? { quetzales: p.quetzales } : {}),
-          });
-        state.beacon = "cart";
-        state.cartOpen = true;
-        return render({ keepScroll: true });
+        /* Un carrito es de un solo país: si lo que hay dentro es del
+           otro, antes de seguir sale el aviso de cambio de país, como
+           desde el home. Al cambiar, se vacía y se sigue con esto. */
+        const market = histMarketOf(p);
+        if (state.cart.length && orderCountry(state) !== market) {
+          state.countrySheet = { to: market, hist: { what, ref } };
+          return render({ keepScroll: true });
+        }
+        return what === "rebuy" ? histRebuy(p) : histAddToCart(p);
       }
       return;
     }
@@ -11745,12 +11759,22 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
 
     if (action === "country-switch") {
       const target = (state.countrySheet || {}).to === "usa" ? "usa" : "gua";
+      const pending = (state.countrySheet || {}).hist;
       state.countrySheet = null;
       state.cart = [];
       state.okyCashEnabled = false;
       state.okyCashApplied = 0;
       state.promo = null;
       state.cashOffByPromo = false;
+      /* Desde el Historial no se va al home: se cambia de país y se
+         sigue con lo que se pidió (agregar al carrito o volver a
+         comprar). */
+      const found = pending && histFind(state, pending.ref);
+      if (found) {
+        state.country = target;
+        markCountryInUrl(target);
+        return pending.what === "rebuy" ? histRebuy(found.p) : histAddToCart(found.p);
+      }
       return goCountry(target);
     }
     if (action === "nav:wallet") {

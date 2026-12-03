@@ -112,10 +112,10 @@ export const GUA_HOME_MARKUP = `
                   <div class="homecard-tile-logo-wrap"><img class="homecard-tile-logo" src="burguerking.webp" alt="Burger King logo" /></div>
                   <p class="token-brand homecard-tile-name">Burger King</p>
                 </article>
-                <article class="homecard-tile is-live" data-action="open-guapdp" data-product="gua-pollogranjero"
+                <article class="homecard-tile is-live" data-action="open-guapdp" data-product="gua-cemaco"
                   role="button" tabindex="0">
-                  <div class="homecard-tile-logo-wrap"><img class="homecard-tile-logo" src="pollo-granjero.webp" alt="Pollo Granjero logo" /></div>
-                  <p class="token-brand homecard-tile-name">Pollo Granjero</p>
+                  <div class="homecard-tile-logo-wrap"><img class="homecard-tile-logo" src="cemaco.png" alt="Cemaco logo" /></div>
+                  <p class="token-brand homecard-tile-name">Cemaco</p>
                 </article>
                 <article class="homecard-tile is-live" data-action="open-guapdp" data-product="gua-yayo"
                   role="button" tabindex="0">
