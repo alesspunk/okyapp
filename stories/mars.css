@@ -22642,6 +22642,83 @@ button.carrusel-dot:focus-visible {
   height: 36px;
 }
 
+/* OKY Cash en el Historial: la moneda trae su propio círculo lavanda,
+   así que ocupa el avatar entero, con la insignia de entrada o salida
+   pegada al borde (la misma de la actividad). */
+.oky-hist-avatar.is-cash {
+  position: relative;
+}
+
+.oky-hist-avatar.is-cash > img {
+  width: 40px;
+  height: 40px;
+}
+
+.oky-hist-badge {
+  position: absolute;
+  right: -2px;
+  width: 17px;
+  height: 17px;
+  line-height: 0;
+}
+
+.oky-hist-badge img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.oky-hist-badge.is-up {
+  top: -2px;
+}
+
+.oky-hist-badge.is-down {
+  bottom: -2px;
+}
+
+/* El signo manda el color, como en la actividad: lo que entra en el
+   teal de OKY Cash y lo que sale en morado. */
+.oky-hist-amount.is-credit,
+.oky-hist-cash-amt.is-credit {
+  color: var(--oky-cash-dark);
+}
+
+.oky-hist-cash-what {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.05px;
+  color: var(--oky-cash-dark);
+  white-space: nowrap;
+}
+
+.oky-hist-cash-what img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.oky-hist-cash-amt {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0.03px;
+  color: var(--primary-base);
+  white-space: nowrap;
+}
+
+
+.oky-hist-logo.is-icon {
+  display: grid;
+  place-items: center;
+  background: var(--highlight-surface);
+  font-size: 16px;
+  color: var(--oky-cash-dark);
+}
+
 .oky-hist-titles {
   display: flex;
   flex: 1 1 auto;

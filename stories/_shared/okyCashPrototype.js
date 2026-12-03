@@ -5155,10 +5155,96 @@ function okyCashActivity(state, { historial = false } = {}) {
       chip: chipFor(positive, chip),
     });
 
+  /* En el Historial, OKY Cash usa la misma card que Gift Cards, OKY
+     Vales y Servicios (avatar, fecha, «#orden · …», monto y chevron), así
+     que saltar de una pestaña a otra no cambia de tamaño ni de forma. El
+     avatar es la moneda con su insignia y, al abrirla, cada línea lleva
+     el logo de la marca como los vales del stack. Las cards grandes se
+     quedan en la actividad de Mi billetera. */
+  const brandOf = (label) => {
+    const pr = Object.values(PRODUCTS).find((x) => x.label === label);
+    const food = pr && pr.food && FOOD_BRANDS[pr.brand];
+    if (food) return { brand: food.label, what: pr.label, art: food.art, bg: "#ffffff" };
+    if (pr) return { brand: pr.label, art: pr.art, bg: pr.bg || "#ffffff" };
+    return null;
+  };
+  /* La línea copia la de los vales: logo, marca y, donde va el
+     producto, la moneda con lo que pasó en el verde de OKY Cash y en
+     bold. El monto, a la derecha. */
+  const miniLine = (kind, { label, amount }) => {
+    const b = brandOf(label);
+    const tone = kind === "debit" ? "debit" : "credit";
+    const what = kind === "debit" ? "Pagado con OKY Cash" : kind === "refund" ? "Reembolso en OKY Cash" : "OKY Cash ganado";
+    const logo = b
+      ? `<span class="oky-hist-logo" style="background:${b.bg}"><img src="${b.art}" alt="" /></span>`
+      : `<span class="oky-hist-logo is-icon"><i class="fa-solid fa-${label === "Costo por servicio" ? "receipt" : "coins"}" aria-hidden="true"></i></span>`;
+    return `
+      <div class="oky-hist-item">
+        <span class="oky-hist-item-main">
+          ${logo}
+          <span class="oky-hist-text">
+            <span class="oky-hist-brand">${escapeHtml(b ? b.brand : label)}</span>
+            <span class="oky-hist-cash-what"><img src="oky-cash-coin.png" alt="" />${what}</span>
+          </span>
+        </span>
+        <span class="oky-hist-cash-amt is-${tone}">${amount}</span>
+      </div>`;
+  };
+  const miniCard = ({ id, kind, order, total, lines }) => {
+    const positive = kind !== "debit";
+    const open = state.hist.open.includes(id);
+    const word = kind === "debit" ? "Usado" : kind === "refund" ? "Reembolso" : "Ganado";
+    const badge = badgeFor(positive);
+    const num = String(order.id).replace(/^Orden\s*#?/, "");
+    return `
+      <article class="oky-hist-card is-cash${open ? " is-open" : ""}" data-card="${id}">
+        <button class="oky-hist-head" data-action="hist-toggle" data-id="${id}" type="button" aria-expanded="${open}">
+          <span class="oky-hist-avatar is-cash">
+            <img src="${positive ? COIN_ART.earned : COIN_ART.used}" alt="" />
+            <span class="oky-hist-badge is-${badge.tone}"><img src="${badge.src}" alt="" /></span>
+          </span>
+          <span class="oky-hist-titles">
+            <span class="oky-hist-date">${order.date}</span>
+            <span class="oky-hist-note">#${num} · ${word}</span>
+          </span>
+          <span class="oky-hist-amount is-${positive ? "credit" : "debit"}">${positive ? "+" : "-"} ${money(Math.abs(total))}</span>
+          <i class="fa-solid fa-chevron-${open ? "down" : "right"} oky-hist-go" aria-hidden="true"></i>
+        </button>
+        ${
+          open
+            ? `<hr class="oky-hist-divider" />
+        <div class="oky-hist-items">${lines.map((l) => miniLine(kind, l)).join("")}</div>`
+            : ""
+        }
+      </article>`;
+  };
+  const miniCards = (order) => {
+    const credits = order.items.filter((i) => i.kind !== "debit" && i.kind !== "refund");
+    const debits = order.items.filter((i) => i.kind === "debit");
+    const refunds = order.items.filter((i) => i.kind === "refund");
+    const sum = (list) => list.reduce((t, i) => t + (i.value || 0), 0);
+    const usedLines = debits.flatMap((i) => i.detail || []);
+    return [
+      credits.length
+        ? miniCard({ id: `cash:${order.id}`, kind: "credit", order, total: sum(credits),
+            lines: credits.map((i) => ({ label: i.label || i.order, amount: i.amount })) })
+        : "",
+      debits.length
+        ? miniCard({ id: `cash:${order.id}#usado`, kind: "debit", order, total: sum(debits),
+            lines: usedLines.length ? usedLines : debits.map((i) => ({ label: i.label, amount: i.amount })) })
+        : "",
+      refunds.length
+        ? miniCard({ id: `cash:${order.id}#reembolso`, kind: "refund", order, total: sum(refunds),
+            lines: refunds.flatMap((i) => i.detail || []) })
+        : "",
+    ].join("");
+  };
+
   /* La lista arranca por orden, no por vale: una fila por compra con lo
      que movió en total. El desglose por marca —que es lo bueno— queda
      detrás de un toque, así que la primera pantalla no abruma. */
   const orderRow = (order) => {
+    if (historial) return miniCards(order);
     /* Lo que salió y lo que entró son dos hechos distintos y cada uno
        lleva su card. Arriba lo acreditado y debajo lo debitado: leer
        primero lo que ganaste deja mejor sabor que abrir la compra con un
