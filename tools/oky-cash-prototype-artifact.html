@@ -31415,6 +31415,14 @@ function ultimaCompraDe(state, key) {
   return -1;
 }
 
+/* Lo que en Mis compras se marca como usado a mano: las gift cards de
+   USA y los vales sin tiempo real (Cemaco). Se ven igual en Para mí y en
+   Para otros: compartir arriba y «Marcar como usada/o» abajo, sin
+   «Mándale foto». */
+function marksUsedByHand(key) {
+  return sectionOfVoucher(key) === "gift" || !!(PRODUCTS[key] || {}).untracked;
+}
+
 function sectionOfVoucher(key) {
   if (PRODUCTS[key] && PRODUCTS[key].wallet) return PRODUCTS[key].wallet;
   if (WALLET_EXTRAS.vales.some((v) => v.key === key)) return "vales";
@@ -33935,7 +33943,12 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           : /* En /miscompras, los vales de Para mí comparten desde la
                esquina de arriba (el ícono de compartir del sistema): hace
                lo mismo que «Mandale foto» de Para otros. */
-            (V3_ROUTE && state.params.deck === "v3mio" && !archived) || (V3_ROUTE && svcCorr)
+            /* Lo que se marca a mano (gift cards de USA y Cemaco) también en
+               Para otros: se ve igual en las dos pestañas. */
+            (V3_ROUTE && !archived &&
+              (state.params.deck === "v3mio" ||
+                (state.params.deck === "v3comp" && marksUsedByHand(card.key)))) ||
+            (V3_ROUTE && svcCorr)
             ? titledHeader(title, {
                 trailingHtml: `<button class="oky-flow-header-icon oky-flow-header-share" data-action="send-photo"
                   data-label="${headerBrand}" data-id="${id}" type="button" aria-label="Compartir el vale">
@@ -34100,14 +34113,13 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           : V3_ROUTE
           ? asPurchase ||
             /* En /miscompras "Marcar como usado" es de las gift cards de
-               USA en Para mí y de los OKY Vales cuyo canje no podemos
-               trackear (Cemaco), estos también en Para otros: de ninguno
-               sabemos si ya se usó. Los demás vales, los productos y los
-               servicios no lo llevan. */
+               USA y de los OKY Vales cuyo canje no podemos trackear
+               (Cemaco), en Para mí y en Para otros: de ninguno sabemos si
+               ya se usó. Los demás vales, los productos y los servicios no
+               lo llevan. (El ⋮ del Historial solo lo ofrece en gift cards
+               de Para mí; ver histSheetOf.) */
             (V3_ROUTE &&
-              ((PRODUCTS[card.key] || {}).untracked
-                ? !["v3mio", "v3comp"].includes(state.params.deck)
-                : state.params.deck !== "v3mio" || sectionOfVoucher(card.key) !== "gift"))
+              (!["v3mio", "v3comp"].includes(state.params.deck) || !marksUsedByHand(card.key)))
             ? ""
             : `<div class="oky-flow-voucher-actions is-single">
         <button class="oky-flow-switch${archived ? " is-on" : ""}" data-action="toggle-archived"
@@ -34165,7 +34177,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           ? purchaseFoot(state, headerBrand, id)
           : ""
     }
-    ${failed ? "" : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" ? "" : sendPhotoBar(headerBrand, id)}
+    ${failed ? "" : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
     ${navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;
@@ -36021,7 +36033,8 @@ function scrollClass(state) {
   if (state.screen === "voucher") {
     const p = state.params || {};
     if (p.id) return "has-cta";
-    if (V3_ROUTE && p.deck === "v3comp") return "has-cta";
+    /* Lo que se marca a mano no lleva «Mándale foto» (comparte arriba). */
+    if (V3_ROUTE && p.deck === "v3comp" && !marksUsedByHand(p.key)) return "has-cta";
   }
   return SCROLL_CLASS[state.screen] || "";
 }
