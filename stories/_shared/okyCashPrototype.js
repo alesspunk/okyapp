@@ -3751,16 +3751,11 @@ function sendPhotoBar(brand, id = "") {
 
 /* Exitosa: «Ver detalle» (secundario, abre el detalle de la compra) +
    «Mis compras» (primario, la pantalla de las bolsas de arriba). 50/50.
-   Un solo vale de Guatemala (sin pila) cambia «Ver detalle» por
-   «Mandale foto»: es el vale ya abierto, el mismo que desde la pila
-   lleva «Mandale foto». */
-function purchaseFoot(photo = null) {
-  const lead = photo
-    ? `<button class="btn btn-outlined btn-large" data-action="send-photo" data-label="${photo.brand}" data-id="${photo.id}" type="button">Mandale foto</button>`
-    : `<button class="btn btn-outlined btn-large" data-action="svc-pay-detail" type="button">Ver detalle</button>`;
+   Igual con un solo vale o con pila: es la única entrada al detalle. */
+function purchaseFoot() {
   return `
     <div class="oky-flow-cta-bar is-order-voucher oky-flow-paydetail-bar">
-      ${lead}
+      <button class="btn btn-outlined btn-large" data-action="svc-pay-detail" type="button">Ver detalle</button>
       <button class="btn is-lead btn-large" data-action="nav:wallet" type="button">${WALLET_NAME}</button>
     </div>
   `;
@@ -7247,7 +7242,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
         : asPurchase
-          ? purchaseFoot(orderMarket !== "US" && !svcCorr ? { brand: headerBrand, id } : null)
+          ? purchaseFoot()
           : ""
     }
     ${failed ? "" : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
