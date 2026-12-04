@@ -564,9 +564,17 @@ function unitGroup(state, key, unit = 0) {
   return state.sharedVouchers.includes(id) ? "compartidos" : "activos";
 }
 
-/* En la 3 cada pestaña tiene su propio cajón de usados: lo de uno con
-   lo de uno y lo de otros con lo de otros. */
+/* En la 3 el cajón de usados es uno solo para Para mí y Para otros: las
+   dos pestañas enseñan lo mismo. Lo de Para otros que llega ahí es solo
+   lo que se puede marcar en esa pestaña (Cemaco). */
 const V3_SELF_TAB = { v3mio: true, v3comp: false };
+
+/* La pestaña dueña de un vale: un usado de Para otros abierto desde el
+   cajón compartido se comporta como de Para otros (Mándale foto abajo)
+   aunque se haya entrado desde Para mí, y al revés. */
+function v3DeckOf(state, key, unit = 0) {
+  return unitForSelf(state, key, unit) ? "v3mio" : "v3comp";
+}
 
 /* Tarjetas tokenizadas. La seleccionada es la que se combina con
    OKY Cash; la otra baja como fila suelta (Figma 99105:41895). */
@@ -4372,11 +4380,7 @@ function walletDeck(state, section, { filtered = true } = {}) {
 function walletGroupUnits(state, section, group, opts) {
   return expandUnits(walletDeck(state, section, opts))
     .filter((v) => unitGroup(state, v.key, v.unit) === group)
-    .filter(
-      (v) =>
-        !(TEST_FEATURES.walletV3 && group === "archivados" && section in V3_SELF_TAB) ||
-        unitForSelf(state, v.key, v.unit) === V3_SELF_TAB[section],
-    )
+    /* En la 3 el cajón de usados es compartido: no se filtra por pestaña. */
     .map((v) => ({
       /* Lo archivado no puede estrenarse: se guardó a propósito, y un
          punto de "nuevo" ahí pediría atención para algo que la persona
@@ -4535,14 +4539,14 @@ function voucherPile(count) {
   return count > 1 ? `<span class="oky-flow-voucher-pile" aria-hidden="true"></span>` : "";
 }
 
-function walletVoucherButton(v, deck, group = "activos") {
+function walletVoucherButton(v, deck, group = "activos", state = null) {
   const country = countryOfVoucher(v.key, deck);
   const mark = stackMark(v);
   return `
     <button class="oky-flow-voucher${group === "archivados" ? " is-archived" : ""}${v.count > 1 ? " has-pile" : ""}"
       style="background:${mark.bg};border-color:${mark.bg}"
       data-action="open-voucher" data-key="${v.openKey ?? v.key}" data-unit="${v.openUnit ?? (v.units || [0])[0]}"
-      data-deck="${deck}" data-group="${group}"
+      data-deck="${state && V3_ROUTE && group === "archivados" && deck in V3_SELF_TAB ? v3DeckOf(state, v.openKey ?? v.key, v.openUnit ?? (v.units || [0])[0]) : deck}" data-group="${group}"
       type="button" aria-label="${v.label}">
       ${voucherPile(v.count)}
       <img src="${mark.art}" alt="${v.label}" />
@@ -4893,7 +4897,7 @@ function screenWallet(state) {
     const visible = items.slice(0, shown);
     return `
       <div class="oky-flow-stack" data-stack="${slot}">
-        ${visible.map((v) => walletVoucherButton(v, tab, group)).join("")}
+        ${visible.map((v) => walletVoucherButton(v, tab, group, state)).join("")}
       </div>
       ${
         items.length > visible.length
@@ -5015,14 +5019,9 @@ function screenWallet(state) {
           ${stack(decks[V3_GROUP[tab]], V3_GROUP[tab], tab === "v3comp" ? "Todavía no has comprado para otros." : "Nada por aquí todavía.")}
           ${/* El cajón de la 3 es la misma sección de guardados del
                resto del wallet. */ ""}
-          ${
-            /* En /miscompras, Para otros no tiene cajón de usados: ahí
-               no se marca nada como usado, solo se manda foto. */
-            V3_ROUTE && tab === "v3comp"
-              ? ""
-              : `${sectionHead(WALLET_GROUPS[2], totalIn("archivados"), 0)}
-          ${body("archivados", stack(decks.archivados, "archivados", WALLET_GROUPS[2].empty))}`
-          }
+          ${/* El cajón de usados es el mismo en Para mí y Para otros. */ ""}
+          ${sectionHead(WALLET_GROUPS[2], totalIn("archivados"), 0)}
+          ${body("archivados", stack(decks.archivados, "archivados", WALLET_GROUPS[2].empty))}
         `
             : WALLET_GROUPS.map(
                 (g) => `
@@ -12823,7 +12822,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       if (list)
         list.insertAdjacentHTML(
           "beforeend",
-          items.slice(from, to).map((v) => walletVoucherButton(v, section, group)).join(""),
+          items.slice(from, to).map((v) => walletVoucherButton(v, section, group, state)).join(""),
         );
       if (items.length <= to) el.parentElement.remove();
       return;
@@ -13045,7 +13044,13 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       const next = list[wrap((at < 0 ? 0 : at) + step, list.length)];
       /* Abrirlo por el carrusel también lo da por visto. */
       seeVoucher(next.key, next.unit);
-      return go("voucher", { key: next.key, unit: next.unit, deck: section }, { push: false });
+      /* En el cajón compartido de usados cada vale lleva la pestaña de
+         quien lo compró. */
+      const nextDeck =
+        V3_ROUTE && section in V3_SELF_TAB && unitGroup(state, next.key, next.unit) === "archivados"
+          ? v3DeckOf(state, next.key, next.unit)
+          : section;
+      return go("voucher", { key: next.key, unit: next.unit, deck: nextDeck }, { push: false });
     }
 
     if (action === "select-card") {
