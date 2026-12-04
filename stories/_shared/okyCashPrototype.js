@@ -3720,9 +3720,9 @@ function dashMiniSheet(state) {
    se subió a la cabecera, que es donde no le quita sitio al código ni
    a su botón de canje. Se deja la función devolviendo nada para no
    tocar las dos pantallas que la llaman. */
-/* El pie de la poscompra (vale suelto o pila, USA y Guatemala): en la
-   exitosa «Mandale foto» + «Ver detalle»; en la fallida «¿Qué pasó?» +
-   «Ver detalle». */
+/* El pie de la poscompra (vale suelto o pila, USA, Guatemala y
+   servicios): en la exitosa «Ver detalle» + «Mis compras»; en la fallida
+   «¿Qué pasó?». */
 function orderMarketOf(state) {
   const first = (state.lastOrder || [])[0];
   return first ? countryOfSection(sectionOfVoucher(first.productKey)) : "US";
@@ -3749,22 +3749,21 @@ function sendPhotoBar(brand, id = "") {
   `;
 }
 
-/* Pie de la poscompra: a la izquierda lo propio del caso y a la
-   derecha «Ver detalle», que abre el detalle de la compra. 50/50. */
-function purchaseBar(lead, detailPrimary = false) {
+/* Exitosa: «Ver detalle» (secundario, abre el detalle de la compra) +
+   «Mis compras» (primario, la pantalla de las bolsas de arriba). 50/50.
+   Un solo vale de Guatemala (sin pila) cambia «Ver detalle» por
+   «Mandale foto»: es el vale ya abierto, el mismo que desde la pila
+   lleva «Mandale foto». */
+function purchaseFoot(photo = null) {
+  const lead = photo
+    ? `<button class="btn btn-outlined btn-large" data-action="send-photo" data-label="${photo.brand}" data-id="${photo.id}" type="button">Mandale foto</button>`
+    : `<button class="btn btn-outlined btn-large" data-action="svc-pay-detail" type="button">Ver detalle</button>`;
   return `
     <div class="oky-flow-cta-bar is-order-voucher oky-flow-paydetail-bar">
       ${lead}
-      <button class="btn ${detailPrimary ? "is-lead" : "btn-outlined"} btn-large" data-action="svc-pay-detail" type="button">Ver detalle</button>
+      <button class="btn is-lead btn-large" data-action="nav:wallet" type="button">${WALLET_NAME}</button>
     </div>
   `;
-}
-
-/* Exitosa: «Mandale foto» (secundario) + «Ver detalle» (primario).
-   Sin la cámara: con ella no cabe en la mitad de la barra (MARS). */
-function purchaseFoot(state, brand = "", id = "") {
-  return purchaseBar(`<button class="btn btn-outlined btn-large" data-action="send-photo" data-label="${brand}" data-id="${id}" type="button">
-Mandale foto</button>`, true);
 }
 
 /* Fallida: no hay recibo ni detalle, solo «¿Qué pasó?». */
@@ -4063,7 +4062,7 @@ function screenPurchasesMixed(state, { celebrate = false, cashWin = false } = {}
         <img src="${WALLET_ICON}" alt="" />
         ${hasNewVouchers(state) ? `<span class="header-icon-indicator-dot"></span>` : ""}
       </button>
-      <h1 class="oky-flow-mixed-title">${V3_ROUTE ? "Mis compras" : "Tus compras"}</h1>
+      <h1 class="oky-flow-mixed-title">${V3_ROUTE ? "Tu compra" : "Tus compras"}</h1>
       <button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>
     </header>
     <div class="oky-flow-section">
@@ -5876,7 +5875,7 @@ function histMenuSheet(state) {
         ? [
             row("payagain", "rotate-right", "Pagar de nuevo"),
             row("detail", "magnifying-glass", "Ver detalle"),
-            acc ? toggle("reminder", "calendar-check", "Recordatorio de pago", !!acc.reminder) : "",
+            acc ? toggle("reminder", "calendar-check", "Recuérdame pagar", !!acc.reminder) : "",
             row("receipt", "file-invoice-dollar", "Enviar recibo"),
           ]
         : kind === "giftcard"
@@ -6992,7 +6991,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   /* De acuse de compra la pantalla sigue siendo "Tus compras": es el
      mismo sitio al que se llega al pagar, solo que con el vale abierto
      en vez de la pila. */
-  const title = asPurchase ? (V3_ROUTE ? "Mis compras" : "Tus compras") : state.params.id && !histOrder ? "Detalle de la orden" : headerBrand;
+  const title = asPurchase ? (V3_ROUTE ? "Tu compra" : "Tus compras") : state.params.id && !histOrder ? "Detalle de la orden" : headerBrand;
   /* Abierto desde la pila de la poscompra (más de un vale en la orden):
      como en la matriz Unhappy path, arriba el toast de compra exitosa y
      la X que vuelve a la pila, sin interruptores, y abajo un solo botón:
@@ -7248,7 +7247,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
         : asPurchase
-          ? purchaseFoot(state, headerBrand, id)
+          ? purchaseFoot(orderMarket !== "US" && !svcCorr ? { brand: headerBrand, id } : null)
           : ""
     }
     ${failed ? "" : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
@@ -7275,7 +7274,7 @@ function orderVoucherHeader({ failed = false, service = false } = {}) {
       </div>`
       }
       <button class="oky-flow-header-icon oky-flow-toast-close" data-action="close-order-voucher"
-        type="button" aria-label="Volver a ${V3_ROUTE ? "Mis compras" : "Tus compras"}">
+        type="button" aria-label="Volver a ${V3_ROUTE ? "Tu compra" : "Tus compras"}">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
