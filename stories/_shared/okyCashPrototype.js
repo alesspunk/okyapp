@@ -5613,13 +5613,14 @@ const HIST_TONE = {
 };
 
 /* Qué hoja abre el ⋮ de cada estado (columna «Opciones ⋮» de la tabla).
-   «Marcar como usada» es de todo lo que no podemos trackear (gift cards
-   de USA y Cemaco), sea Para mí o Para otros. */
+   «Marcar como usada» es de lo que se compró para uno mismo (lo
+   comprado para otros lo usa otra persona), salvo los vales sin tiempo
+   real (Cemaco), que se marcan también en Para otros. */
 function histSheetOf(state, p) {
   const status = histStatus(state, p);
   if (status === "Fallido") return "fallido";
   if (status === "Pagado") return "servicios";
-  if (status === "Sin usar" || status === "Usada") return "giftcard";
+  if ((status === "Sin usar" || status === "Usada") && (p.forSelf || (PRODUCTS[p.productKey] || {}).untracked)) return "giftcard";
   return "default";
 }
 
@@ -5874,7 +5875,7 @@ function histMenuSheet(state) {
         : kind === "giftcard"
           ? [
               row("cart", "cart-shopping", "Agregar al carrito"),
-              /* Lo comprado Para otros conserva «Mándale foto». */
+              /* Cemaco comprado Para otros conserva «Mándale foto». */
               p.forSelf ? "" : row("photo", "camera", "Mándale foto"),
               toggle("used", "check-double", vale ? "Marcar como usado" : "Marcar como usada", histIsUsed(state, p)),
               row("detail", "magnifying-glass", "Ver detalle"),
@@ -7174,13 +7175,14 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           : V3_ROUTE
           ? asPurchase ||
             /* En /miscompras "Marcar como usado" es de las gift cards de
-               USA y de los OKY Vales cuyo canje no podemos trackear
-               (Cemaco), en Para mí y en Para otros: de ninguno sabemos si
-               ya se usó. Los demás vales, los productos y los servicios
-               no lo llevan. */
+               USA en Para mí y de los OKY Vales cuyo canje no podemos
+               trackear (Cemaco), estos también en Para otros: de ninguno
+               sabemos si ya se usó. Los demás vales, los productos y los
+               servicios no lo llevan. */
             (V3_ROUTE &&
-              (!["v3mio", "v3comp"].includes(state.params.deck) ||
-                (sectionOfVoucher(card.key) !== "gift" && !(PRODUCTS[card.key] || {}).untracked)))
+              ((PRODUCTS[card.key] || {}).untracked
+                ? !["v3mio", "v3comp"].includes(state.params.deck)
+                : state.params.deck !== "v3mio" || sectionOfVoucher(card.key) !== "gift"))
             ? ""
             : `<div class="oky-flow-voucher-actions is-single">
         <button class="oky-flow-switch${archived ? " is-on" : ""}" data-action="toggle-archived"
