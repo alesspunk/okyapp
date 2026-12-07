@@ -3789,10 +3789,14 @@ const svcFailed = (state) => state.lastOrder.length > 0 && state.lastOrder.every
    en el Double Dash). La poscompra se parte en Exitosas / Fallidas. */
 const orderMixed = (state) => state.lastOrder.some((p) => p.failed) && state.lastOrder.some((p) => !p.failed);
 
-function purchaseHeader(state) {
+function purchaseHeader(state, { stack = false } = {}) {
   const earned = state.lastEarned > 0;
+  /* En la pila (dos o más vales) sin OKY Cash ganado el centro lleva el
+     título «Tus compras», como en PGT-06; la pastilla, si se ganó, sigue
+     mandando. */
+  const stackTitle = V3_ROUTE && stack && !earned && !svcFailed(state);
   return `
-    <header class="oky-flow-header is-purchase">
+    <header class="oky-flow-header is-purchase${stackTitle ? " is-mixed" : ""}">
       <button class="oky-flow-header-icon oky-flow-purchase-wallet" data-action="nav:wallet"
         type="button" aria-label="${WALLET_NAME}">
         <img src="${WALLET_ICON}" alt="" />
@@ -3820,6 +3824,8 @@ function purchaseHeader(state) {
               <span>Pago fallido</span>
               <button class="oky-flow-toast-link" data-action="svc-what" type="button">¿Qué pasó?</button>
             </div>`
+            : stackTitle
+            ? `<h1 class="oky-flow-mixed-title">Tus compras</h1>`
             : /* Sin OKY Cash ganado (Guatemala, o una compra que no da
                cashback), en el mismo sitio va el toast de compra
                exitosa. Los dos nunca conviven. */
@@ -4000,7 +4006,7 @@ function screenPurchases(state, { celebrate = false, cashWin = false } = {}) {
 
   return `
     ${statusBar()}
-    ${purchaseHeader(state)}
+    ${purchaseHeader(state, { stack: true })}
 
     <div class="oky-flow-section">
       ${
@@ -4057,7 +4063,7 @@ function screenPurchasesMixed(state, { celebrate = false, cashWin = false } = {}
         <img src="${WALLET_ICON}" alt="" />
         ${hasNewVouchers(state) ? `<span class="header-icon-indicator-dot"></span>` : ""}
       </button>
-      <h1 class="oky-flow-mixed-title">${V3_ROUTE ? "Tu compra" : "Tus compras"}</h1>
+      <h1 class="oky-flow-mixed-title">Tus compras</h1>
       <button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>
     </header>
     <div class="oky-flow-section">
@@ -6986,7 +6992,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   /* De acuse de compra la pantalla sigue siendo "Tus compras": es el
      mismo sitio al que se llega al pagar, solo que con el vale abierto
      en vez de la pila. */
-  const title = asPurchase ? (V3_ROUTE ? "Tu compra" : "Tus compras") : state.params.id && !histOrder ? "Detalle de la orden" : headerBrand;
+  const title = asPurchase ? "Tus compras" : state.params.id && !histOrder ? "Detalle de la orden" : headerBrand;
   /* Abierto desde la pila de la poscompra (más de un vale en la orden):
      como en la matriz Unhappy path, arriba el toast de compra exitosa y
      la X que vuelve a la pila, sin interruptores, y abajo un solo botón:
@@ -7269,7 +7275,7 @@ function orderVoucherHeader({ failed = false, service = false } = {}) {
       </div>`
       }
       <button class="oky-flow-header-icon oky-flow-toast-close" data-action="close-order-voucher"
-        type="button" aria-label="Volver a ${V3_ROUTE ? "Tu compra" : "Tus compras"}">
+        type="button" aria-label="Volver a Tus compras">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
