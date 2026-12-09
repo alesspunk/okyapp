@@ -23023,7 +23023,7 @@ button.carrusel-dot:focus-visible {
 /* ── Vale en proceso (Tigo · 7700 Bonnus · Vale en proceso) ──
    El pago ya se hizo y el proveedor todavía no entrega el código. */
 
-/* Toast amarillo «Estamos procesando tu vale» (A1). */
+/* Toast amarillo «Compra en proceso» (HIS-33). */
 .oky-flow-toast.is-warning {
   background: var(--warning-bg);
   color: var(--warning-text);
@@ -23045,15 +23045,15 @@ button.carrusel-dot:focus-visible {
   color: rgba(0, 0, 0, 0.38);
 }
 
-/* Abajo, el sello «En Proceso» con el mensaje y el ID de transacción. */
+/* Abajo, el sello «En Proceso» grande y el ID de transacción (HIS-33). */
 .oky-flow-card-carousel.is-processing-card .prime-card-bottom-main {
   display: flex;
   flex-direction: column;
 }
 
 .oky-flow-card-carousel.is-processing-card .card-bottom-molecule .prime-card-bottom-media.is-stamp img {
-  height: 84px;
-  max-width: 84px;
+  height: 140px;
+  max-width: 140px;
 }
 
 .oky-flow-card-carousel.is-processing-card .prime-card-bottom-media-caption {
@@ -23066,26 +23066,6 @@ button.carrusel-dot:focus-visible {
   letter-spacing: 0;
 }
 
-.oky-flow-proc-msg {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.oky-flow-proc-title {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--primary-base);
-}
-
-.oky-flow-proc-note {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
 .oky-flow-proc-id {
   margin-top: 8px;
   font-size: 12px;
@@ -23093,33 +23073,6 @@ button.carrusel-dot:focus-visible {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   color: var(--primary-base);
-}
-
-/* A los 15 s el mensaje pasa de «Tu pago ya está confirmado» a «Está
-   tardando un poco más». La espera la pone el render con lo que falta. */
-.oky-flow-proc-swap {
-  display: grid;
-}
-
-.oky-flow-proc-swap > .oky-flow-proc-msg {
-  grid-area: 1 / 1;
-}
-
-.oky-flow-proc-msg.is-soon {
-  animation: oky-proc-hide 0s linear var(--proc-wait) forwards;
-}
-
-.oky-flow-proc-msg.is-late {
-  visibility: hidden;
-  animation: oky-proc-show 0s linear var(--proc-wait) forwards;
-}
-
-@keyframes oky-proc-hide {
-  to { visibility: hidden; }
-}
-
-@keyframes oky-proc-show {
-  to { visibility: visible; }
 }
 
 /* La card en proceso de la pila (M1b · sello grande). */
@@ -30941,14 +30894,25 @@ const svcFailed = (state) => state.lastOrder.length > 0 && state.lastOrder.every
    en el Double Dash). La poscompra se parte en Exitosas / Fallidas. */
 const orderMixed = (state) => state.lastOrder.some((p) => p.failed) && state.lastOrder.some((p) => !p.failed);
 
-/* Toast de vale en proceso (7700 · A1): amarillo, con el reloj. En la
-   cabecera de la poscompra comparte fila con el ícono de Mis compras y
-   el del recibo, y la frase entera no cabe: ahí va la corta. */
+/* Toast de vale en proceso (MARS HIS-33): amarillo, con el reloj y
+   «Compra en proceso». */
 function processingToast(extra = "") {
   return `<div class="oky-flow-toast is-warning${extra}" role="status">
     <i class="fa-regular fa-clock" aria-hidden="true"></i>
-    <span>${extra.includes("is-header") ? "Procesando tu vale" : "Estamos procesando tu vale"}</span>
+    <span>Compra en proceso</span>
   </div>`;
+}
+
+/* Pie del vale en proceso (HIS-33): todavía no hay código que mandar,
+   así que va solo «Ayuda» por WhatsApp. */
+function processingFoot() {
+  return `
+    <div class="oky-flow-cta-bar is-order-voucher oky-flow-paydetail-bar is-processing-foot">
+      <button class="btn btn-primary btn-large oky-flow-paydetail-help" type="button">
+        <img src="data:image/png;base64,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" alt="" /> Ayuda
+      </button>
+    </div>
+  `;
 }
 
 function purchaseHeader(state, { stack = false } = {}) {
@@ -31007,8 +30971,9 @@ function purchaseHeader(state, { stack = false } = {}) {
            abre el recibo en el webview (para verlo o descargarlo). Si
            todo falló no hay recibo: en su lugar va el ícono del detalle
            de la compra (rectangle-list light), que abre esa pantalla; abajo,
-           solo «¿Qué pasó?». */
-        state.lastOrder.length && svcFailed(state)
+           solo «¿Qué pasó?». Todo en proceso (Tigo solo) sigue el mismo
+           patrón: el ícono del detalle arriba y abajo solo «Ayuda». */
+        state.lastOrder.length && (svcFailed(state) || allProcessing)
           ? `<button class="oky-flow-header-icon oky-flow-purchase-detail" data-action="svc-pay-detail" type="button" aria-label="Ver detalle de la compra">${DETAIL_SVG}</button>`
           : state.lastReceipt && state.lastOrder.length
           ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
@@ -34086,24 +34051,8 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
      gris, sin recordatorio y abajo «¿Qué pasó?». */
   const failed = (asPurchase || !!state.params.id) && !!(purchase && purchase.failed);
   /* Tigo se queda en proceso: donde iría el código va el sello «En
-     Proceso» y el monto en gris (7700 · A1/A2). */
+     Proceso» con el ID de transacción y el monto en gris (MARS HIS-33). */
   const processing = !failed && isProcessingKey(card.key);
-  /* Recién pagado (los primeros 15 s) dice que el pago ya está
-     confirmado; pasado ese tiempo, que está tardando un poco más. El
-     cambio lo hace el CSS con el tiempo que falta, así que un re-render
-     no lo reinicia. Vale en la poscompra, con el vale suelto o abierto
-     desde la pila; fuera de ella ya pasó ese rato. */
-  const procAt = purchase ? Number(String(purchase.id).split("-")[1]) : NaN;
-  const procFresh = asPurchase || (!!state.params.id && !histOrder);
-  const procWait = procFresh && Number.isFinite(procAt) ? Math.max(0, 15000 - (Date.now() - procAt)) : 0;
-  const procMsg = (title, note, cls = "") =>
-    `<span class="oky-flow-proc-msg${cls}" style="--proc-wait:${procWait}ms"><span class="oky-flow-proc-title">${title}</span><span class="oky-flow-proc-note">${note}</span></span>`;
-  const procLate = procMsg(
-    "Está tardando un poco más",
-    `Te avisaremos cuando tu vale esté listo. También lo verás en ${WALLET_NAME}.`,
-    procWait > 0 ? " is-late" : "",
-  );
-
   /* La parte de abajo de una gift card de USA: código corto en dos de
      cada tres, y barcode con PIN en la restante.
 
@@ -34360,17 +34309,18 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
             }
           : processing
           ? {
+              /* Los textos de la recarga, como en HIS-33. */
+              topFooterLeftLabel: "Recarga de saldo",
+              topFooterRightLabel: "",
+              middleTitle: "Recarga Tiempo Aire",
+              middleSingleLabel: "Se acredita automáticamente",
               bottomLines: [],
               bottomShowButton: false,
               bottomMedia: {
                 type: "stamp",
                 src: "Stamp_Enproceso@3x.webp",
                 alt: "En proceso",
-                caption: `${
-                  procWait > 0
-                    ? `<span class="oky-flow-proc-swap">${procMsg("Tu pago ya está confirmado", "En unos segundos verás el código de tu vale aquí.", " is-soon")}${procLate}</span>`
-                    : procLate
-                }<span class="oky-flow-proc-id">ID transacción #${digitsOf(bottomSeed, 11)}</span>`,
+                caption: `<span class="oky-flow-proc-id">ID transacción #${digitsOf(bottomSeed, 11)}</span>`,
               },
             }
           : archived
@@ -34498,13 +34448,15 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         ? `<div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
-        : asPurchase
+        : asPurchase && !processing
           ? purchaseFoot()
           : ""
     }
-    ${/* En proceso todavía no hay código que mandar: desde la pila va
-         «Ver historial» (7700 · A1) y en Mis compras nada. */ ""}
-    ${failed ? "" : fromOrder ? (processing ? orderVoucherFoot("US") : orderVoucherFoot(orderMarket, headerBrand, id)) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
+    ${/* En proceso todavía no hay código que mandar: abajo va solo
+         «Ayuda» (HIS-33), en la poscompra de Tigo solo, abierto desde la
+         pila, Mis compras o el Historial. Igual que el fallido, que deja
+         solo «¿Qué pasó?»: el detalle se abre desde el ícono de arriba. */ ""}
+    ${failed ? "" : processing ? processingFoot() : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
     ${navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;

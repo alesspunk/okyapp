@@ -23030,7 +23030,7 @@ button.carrusel-dot:focus-visible {
 /* ── Vale en proceso (Tigo · 7700 Bonnus · Vale en proceso) ──
    El pago ya se hizo y el proveedor todavía no entrega el código. */
 
-/* Toast amarillo «Estamos procesando tu vale» (A1). */
+/* Toast amarillo «Compra en proceso» (HIS-33). */
 .oky-flow-toast.is-warning {
   background: var(--warning-bg);
   color: var(--warning-text);
@@ -23052,15 +23052,15 @@ button.carrusel-dot:focus-visible {
   color: rgba(0, 0, 0, 0.38);
 }
 
-/* Abajo, el sello «En Proceso» con el mensaje y el ID de transacción. */
+/* Abajo, el sello «En Proceso» grande y el ID de transacción (HIS-33). */
 .oky-flow-card-carousel.is-processing-card .prime-card-bottom-main {
   display: flex;
   flex-direction: column;
 }
 
 .oky-flow-card-carousel.is-processing-card .card-bottom-molecule .prime-card-bottom-media.is-stamp img {
-  height: 84px;
-  max-width: 84px;
+  height: 140px;
+  max-width: 140px;
 }
 
 .oky-flow-card-carousel.is-processing-card .prime-card-bottom-media-caption {
@@ -23073,26 +23073,6 @@ button.carrusel-dot:focus-visible {
   letter-spacing: 0;
 }
 
-.oky-flow-proc-msg {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.oky-flow-proc-title {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--primary-base);
-}
-
-.oky-flow-proc-note {
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
 .oky-flow-proc-id {
   margin-top: 8px;
   font-size: 12px;
@@ -23100,33 +23080,6 @@ button.carrusel-dot:focus-visible {
   letter-spacing: 0.4px;
   text-transform: uppercase;
   color: var(--primary-base);
-}
-
-/* A los 15 s el mensaje pasa de «Tu pago ya está confirmado» a «Está
-   tardando un poco más». La espera la pone el render con lo que falta. */
-.oky-flow-proc-swap {
-  display: grid;
-}
-
-.oky-flow-proc-swap > .oky-flow-proc-msg {
-  grid-area: 1 / 1;
-}
-
-.oky-flow-proc-msg.is-soon {
-  animation: oky-proc-hide 0s linear var(--proc-wait) forwards;
-}
-
-.oky-flow-proc-msg.is-late {
-  visibility: hidden;
-  animation: oky-proc-show 0s linear var(--proc-wait) forwards;
-}
-
-@keyframes oky-proc-hide {
-  to { visibility: hidden; }
-}
-
-@keyframes oky-proc-show {
-  to { visibility: visible; }
 }
 
 /* La card en proceso de la pila (M1b · sello grande). */

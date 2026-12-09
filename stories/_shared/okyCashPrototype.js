@@ -3822,14 +3822,25 @@ const svcFailed = (state) => state.lastOrder.length > 0 && state.lastOrder.every
    en el Double Dash). La poscompra se parte en Exitosas / Fallidas. */
 const orderMixed = (state) => state.lastOrder.some((p) => p.failed) && state.lastOrder.some((p) => !p.failed);
 
-/* Toast de vale en proceso (7700 · A1): amarillo, con el reloj. En la
-   cabecera de la poscompra comparte fila con el ícono de Mis compras y
-   el del recibo, y la frase entera no cabe: ahí va la corta. */
+/* Toast de vale en proceso (MARS HIS-33): amarillo, con el reloj y
+   «Compra en proceso». */
 function processingToast(extra = "") {
   return `<div class="oky-flow-toast is-warning${extra}" role="status">
     <i class="fa-regular fa-clock" aria-hidden="true"></i>
-    <span>${extra.includes("is-header") ? "Procesando tu vale" : "Estamos procesando tu vale"}</span>
+    <span>Compra en proceso</span>
   </div>`;
+}
+
+/* Pie del vale en proceso (HIS-33): todavía no hay código que mandar,
+   así que va solo «Ayuda» por WhatsApp. */
+function processingFoot() {
+  return `
+    <div class="oky-flow-cta-bar is-order-voucher oky-flow-paydetail-bar is-processing-foot">
+      <button class="btn btn-primary btn-large oky-flow-paydetail-help" type="button">
+        <img src="oky-whatsapp-ayuda.png" alt="" /> Ayuda
+      </button>
+    </div>
+  `;
 }
 
 function purchaseHeader(state, { stack = false } = {}) {
@@ -3888,8 +3899,9 @@ function purchaseHeader(state, { stack = false } = {}) {
            abre el recibo en el webview (para verlo o descargarlo). Si
            todo falló no hay recibo: en su lugar va el ícono del detalle
            de la compra (rectangle-list light), que abre esa pantalla; abajo,
-           solo «¿Qué pasó?». */
-        state.lastOrder.length && svcFailed(state)
+           solo «¿Qué pasó?». Todo en proceso (Tigo solo) sigue el mismo
+           patrón: el ícono del detalle arriba y abajo solo «Ayuda». */
+        state.lastOrder.length && (svcFailed(state) || allProcessing)
           ? `<button class="oky-flow-header-icon oky-flow-purchase-detail" data-action="svc-pay-detail" type="button" aria-label="Ver detalle de la compra">${DETAIL_SVG}</button>`
           : state.lastReceipt && state.lastOrder.length
           ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
@@ -6967,24 +6979,8 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
      gris, sin recordatorio y abajo «¿Qué pasó?». */
   const failed = (asPurchase || !!state.params.id) && !!(purchase && purchase.failed);
   /* Tigo se queda en proceso: donde iría el código va el sello «En
-     Proceso» y el monto en gris (7700 · A1/A2). */
+     Proceso» con el ID de transacción y el monto en gris (MARS HIS-33). */
   const processing = !failed && isProcessingKey(card.key);
-  /* Recién pagado (los primeros 15 s) dice que el pago ya está
-     confirmado; pasado ese tiempo, que está tardando un poco más. El
-     cambio lo hace el CSS con el tiempo que falta, así que un re-render
-     no lo reinicia. Vale en la poscompra, con el vale suelto o abierto
-     desde la pila; fuera de ella ya pasó ese rato. */
-  const procAt = purchase ? Number(String(purchase.id).split("-")[1]) : NaN;
-  const procFresh = asPurchase || (!!state.params.id && !histOrder);
-  const procWait = procFresh && Number.isFinite(procAt) ? Math.max(0, 15000 - (Date.now() - procAt)) : 0;
-  const procMsg = (title, note, cls = "") =>
-    `<span class="oky-flow-proc-msg${cls}" style="--proc-wait:${procWait}ms"><span class="oky-flow-proc-title">${title}</span><span class="oky-flow-proc-note">${note}</span></span>`;
-  const procLate = procMsg(
-    "Está tardando un poco más",
-    `Te avisaremos cuando tu vale esté listo. También lo verás en ${WALLET_NAME}.`,
-    procWait > 0 ? " is-late" : "",
-  );
-
   /* La parte de abajo de una gift card de USA: código corto en dos de
      cada tres, y barcode con PIN en la restante.
 
@@ -7241,17 +7237,18 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
             }
           : processing
           ? {
+              /* Los textos de la recarga, como en HIS-33. */
+              topFooterLeftLabel: "Recarga de saldo",
+              topFooterRightLabel: "",
+              middleTitle: "Recarga Tiempo Aire",
+              middleSingleLabel: "Se acredita automáticamente",
               bottomLines: [],
               bottomShowButton: false,
               bottomMedia: {
                 type: "stamp",
                 src: "Stamp_Enproceso@3x.webp",
                 alt: "En proceso",
-                caption: `${
-                  procWait > 0
-                    ? `<span class="oky-flow-proc-swap">${procMsg("Tu pago ya está confirmado", "En unos segundos verás el código de tu vale aquí.", " is-soon")}${procLate}</span>`
-                    : procLate
-                }<span class="oky-flow-proc-id">ID transacción #${digitsOf(bottomSeed, 11)}</span>`,
+                caption: `<span class="oky-flow-proc-id">ID transacción #${digitsOf(bottomSeed, 11)}</span>`,
               },
             }
           : archived
@@ -7379,13 +7376,15 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         ? `<div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
-        : asPurchase
+        : asPurchase && !processing
           ? purchaseFoot()
           : ""
     }
-    ${/* En proceso todavía no hay código que mandar: desde la pila va
-         «Ver historial» (7700 · A1) y en Mis compras nada. */ ""}
-    ${failed ? "" : fromOrder ? (processing ? orderVoucherFoot("US") : orderVoucherFoot(orderMarket, headerBrand, id)) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
+    ${/* En proceso todavía no hay código que mandar: abajo va solo
+         «Ayuda» (HIS-33), en la poscompra de Tigo solo, abierto desde la
+         pila, Mis compras o el Historial. Igual que el fallido, que deja
+         solo «¿Qué pasó?»: el detalle se abre desde el ícono de arriba. */ ""}
+    ${failed ? "" : processing ? processingFoot() : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
     ${navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;
