@@ -195,8 +195,8 @@ def build_bundle(modules):
     # ── 3. Imágenes → data URIs ───────────────────────────────
     # Nombres entre comillas y también los que van dentro de un url(...)
     # de CSS inline, como el fondo a sangre de un diseño de tarjeta.
-    names = set(re.findall(r'["\']([A-Za-z0-9_.\-]+\.(?:png|svg|webp|jpe?g))["\']', bundle))
-    names |= set(re.findall(r'url\(([A-Za-z0-9_.\-]+\.(?:png|svg|webp|jpe?g))\)', bundle))
+    names = set(re.findall(r'["\']([A-Za-z0-9_.@\-]+\.(?:png|svg|webp|jpe?g))["\']', bundle))
+    names |= set(re.findall(r'url\(([A-Za-z0-9_.@\-]+\.(?:png|svg|webp|jpe?g))\)', bundle))
     missing = []
     for name in sorted(names - CATALOG_ONLY):
         disk = os.path.join(IMAGES, name)
