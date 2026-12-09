@@ -23136,22 +23136,6 @@ button.carrusel-dot:focus-visible {
   color: var(--primary-base);
 }
 
-/* Detalle de la compra (D1): la pastilla a la derecha del vale y la
-   línea gris que explica que no hay que hacer nada. */
-.oky-flow-paydetail-pill {
-  margin-left: auto;
-}
-
-.oky-flow-paydetail-note {
-  margin: 4px 0 0;
-  padding-top: 12px;
-  border-top: 1px dashed var(--divider);
-  font-family: "Nunito Sans", sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
 /* ⋮ de un vale en proceso: «Agregar al carrito» apagado. */
 .oky-hist-sheet-row.is-disabled {
   cursor: default;
@@ -30922,7 +30906,7 @@ function purchaseHeader(state, { stack = false } = {}) {
      mandando. */
   const stackTitle = V3_ROUTE && stack && !earned && !svcFailed(state);
   /* Todo lo comprado sigue en proceso (Tigo solo): el toast amarillo de
-     «Estamos procesando tu vale» en vez del de compra exitosa. */
+     «Compra en proceso» en vez del de compra exitosa. */
   const allProcessing = state.lastOrder.length > 0 && state.lastOrder.every(isProcessing);
   return `
     <header class="oky-flow-header is-purchase${stackTitle ? " is-mixed" : ""}">
@@ -35752,17 +35736,9 @@ function payDetailSheet(state) {
             }</p>`
             }
           </div>
-          ${isProcessing(p) ? `<span class="oky-hist-pill is-info oky-flow-paydetail-pill">En proceso</span>` : ""}
         </div>`,
           )
           .join("")}
-        ${
-          /* D1: la línea gris debajo de los vales explica que no hay
-             que hacer nada. */
-          rows.some(isProcessing)
-            ? `<p class="oky-flow-paydetail-note">Estamos procesando tu vale. Te avisaremos cuando el código esté listo; no tienes que hacer nada.</p>`
-            : ""
-        }
         ${
           failedRows.length
             ? `<div class="oky-flow-paydetail-refund">

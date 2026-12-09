@@ -3850,7 +3850,7 @@ function purchaseHeader(state, { stack = false } = {}) {
      mandando. */
   const stackTitle = V3_ROUTE && stack && !earned && !svcFailed(state);
   /* Todo lo comprado sigue en proceso (Tigo solo): el toast amarillo de
-     «Estamos procesando tu vale» en vez del de compra exitosa. */
+     «Compra en proceso» en vez del de compra exitosa. */
   const allProcessing = state.lastOrder.length > 0 && state.lastOrder.every(isProcessing);
   return `
     <header class="oky-flow-header is-purchase${stackTitle ? " is-mixed" : ""}">
@@ -8680,17 +8680,9 @@ function payDetailSheet(state) {
             }</p>`
             }
           </div>
-          ${isProcessing(p) ? `<span class="oky-hist-pill is-info oky-flow-paydetail-pill">En proceso</span>` : ""}
         </div>`,
           )
           .join("")}
-        ${
-          /* D1: la línea gris debajo de los vales explica que no hay
-             que hacer nada. */
-          rows.some(isProcessing)
-            ? `<p class="oky-flow-paydetail-note">Estamos procesando tu vale. Te avisaremos cuando el código esté listo; no tienes que hacer nada.</p>`
-            : ""
-        }
         ${
           failedRows.length
             ? `<div class="oky-flow-paydetail-refund">
