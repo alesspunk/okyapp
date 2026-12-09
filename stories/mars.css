@@ -23088,10 +23088,10 @@ button.carrusel-dot:focus-visible {
   top: 13px;
   padding: 4px 10px;
   border-radius: 16px;
-  background: var(--white);
+  background: var(--warning-bg);
   font-family: "Nunito Sans", sans-serif;
   font-size: 14px;
-  color: var(--info-text);
+  color: var(--warning-text);
 }
 
 .oky-flow-voucher .oky-flow-voucher-proc-seal {
