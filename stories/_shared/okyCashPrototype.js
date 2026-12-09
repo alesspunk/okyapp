@@ -1100,6 +1100,39 @@ GUA_BRANDS.forEach((brand) => {
   };
 });
 
+/* Los vales de Tigo, de cualquier denominación, se quedan «En proceso»:
+   el pago ya se hizo, pero el proveedor todavía no entrega el código.
+   Pasa igual si se compran solos o junto a otros vales; en ese caso solo
+   el de Tigo queda en proceso y el resto sale con su código (7700 ·
+   Bonnus · Vale en proceso). La clave dice "claro" por el cambio de
+   sitio de las dos marcas (ver GUA_BRANDS). */
+const PROCESSING_KEYS = ["gua-claro"];
+const isProcessingKey = (key) => PROCESSING_KEYS.includes(key);
+const isProcessing = (p) => !!p && !p.failed && isProcessingKey(p.productKey);
+
+/* Lo que dice la card en proceso de la pila: para quién se está
+   preparando el vale (M1b · «Preparando el vale de Daniel…»). */
+function processingWho(p) {
+  if (!p || p.forSelf) return "Preparando tu vale…";
+  const name = String(p.to || GUA_RECIPIENT.name || "").trim().split(/\s+/)[0];
+  return name ? `Preparando el vale de ${escapeHtml(name)}…` : "Preparando tu vale…";
+}
+
+/* La card en proceso de la pila (7700 · M1b, sello grande): fondo azul
+   claro, el logo arriba a la izquierda, «Regresa luego…» donde va el
+   contador, el sello «En Proceso» y para quién se prepara. Sirve igual
+   en la pila de «Tus compras» que en Mis compras. */
+function processingStackInner(v, p) {
+  const product = PRODUCTS[v.key] || v;
+  return `
+    <span class="oky-flow-voucher-proc">
+      <img class="oky-flow-voucher-proc-logo" src="${v.art || product.art}" alt="" />
+      <span class="oky-flow-voucher-proc-tag">Regresa luego…</span>
+      <img class="oky-flow-voucher-proc-seal" src="Stamp_Enproceso@3x.webp" alt="En proceso" />
+      <span class="oky-flow-voucher-proc-who">${processingWho(p)}</span>
+    </span>`;
+}
+
 /* EEGSA, el pago de servicios de Guatemala. No tiene PDP: su pantalla es
    la de los recordatorios y el monto lo pone la consulta. La card dice lo
    que es, un pago de servicio; paga costo por servicio como el resto de
@@ -3789,12 +3822,25 @@ const svcFailed = (state) => state.lastOrder.length > 0 && state.lastOrder.every
    en el Double Dash). La poscompra se parte en Exitosas / Fallidas. */
 const orderMixed = (state) => state.lastOrder.some((p) => p.failed) && state.lastOrder.some((p) => !p.failed);
 
+/* Toast de vale en proceso (7700 · A1): amarillo, con el reloj. En la
+   cabecera de la poscompra comparte fila con el ícono de Mis compras y
+   el del recibo, y la frase entera no cabe: ahí va la corta. */
+function processingToast(extra = "") {
+  return `<div class="oky-flow-toast is-warning${extra}" role="status">
+    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+    <span>${extra.includes("is-header") ? "Procesando tu vale" : "Estamos procesando tu vale"}</span>
+  </div>`;
+}
+
 function purchaseHeader(state, { stack = false } = {}) {
   const earned = state.lastEarned > 0;
   /* En la pila (dos o más vales) sin OKY Cash ganado el centro lleva el
      título «Tus compras», como en PGT-06; la pastilla, si se ganó, sigue
      mandando. */
   const stackTitle = V3_ROUTE && stack && !earned && !svcFailed(state);
+  /* Todo lo comprado sigue en proceso (Tigo solo): el toast amarillo de
+     «Estamos procesando tu vale» en vez del de compra exitosa. */
+  const allProcessing = state.lastOrder.length > 0 && state.lastOrder.every(isProcessing);
   return `
     <header class="oky-flow-header is-purchase${stackTitle ? " is-mixed" : ""}">
       <button class="oky-flow-header-icon oky-flow-purchase-wallet" data-action="nav:wallet"
@@ -3829,7 +3875,9 @@ function purchaseHeader(state, { stack = false } = {}) {
             : /* Sin OKY Cash ganado (Guatemala, o una compra que no da
                cashback), en el mismo sitio va el toast de compra
                exitosa. Los dos nunca conviven. */
-            `<div class="oky-flow-toast is-success is-header" role="status">
+            allProcessing
+            ? processingToast(" is-header")
+            : `<div class="oky-flow-toast is-success is-header" role="status">
               <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
               <span>${isServicePayment(state.lastOrder.map((p) => p.productKey)) ? "Pago exitoso" : "Compra exitosa"}</span>
             </div>`
@@ -4016,6 +4064,15 @@ function screenPurchases(state, { celebrate = false, cashWin = false } = {}) {
                 .map(
                   (v) => {
                   const mark = stackMark(v);
+                  if (isProcessingKey(v.key)) {
+                    return `
+                <button class="oky-flow-voucher is-processing${v.count > 1 ? " has-pile" : ""}"
+                  data-action="open-purchase" data-id="${v.id}" type="button" aria-label="${v.label}, en proceso">
+                  ${voucherPile(v.count)}
+                  ${processingStackInner(v, state.lastOrder.find((p) => p.id === v.id))}
+                </button>
+              `;
+                  }
                   return `
                 <button class="oky-flow-voucher${v.count > 1 ? " has-pile" : ""}" style="background:${mark.bg};border-color:${mark.bg}"
                   data-action="open-purchase" data-id="${v.id}" type="button">
@@ -4085,6 +4142,14 @@ function screenPurchasesMixed(state, { celebrate = false, cashWin = false } = {}
         ${piles
           .map((v) => {
             const mark = stackMark(v);
+            if (tab !== "fallidas" && isProcessingKey(v.key)) {
+              return `
+        <button class="oky-flow-voucher is-processing${v.count > 1 ? " has-pile" : ""}"
+          data-action="open-purchase" data-id="${v.id}" type="button" aria-label="${v.label}, en proceso">
+          ${voucherPile(v.count)}
+          ${processingStackInner(v, state.lastOrder.find((p) => p.id === v.id))}
+        </button>`;
+            }
             return `
         <button class="oky-flow-voucher${v.count > 1 ? " has-pile" : ""}${tab === "fallidas" ? " is-failed" : ""}" style="background:${mark.bg};border-color:${mark.bg}"
           data-action="open-purchase" data-id="${v.id}" type="button">
@@ -4550,6 +4615,23 @@ function voucherPile(count) {
 function walletVoucherButton(v, deck, group = "activos", state = null) {
   const country = countryOfVoucher(v.key, deck);
   const mark = stackMark(v);
+  if (isProcessingKey(v.key) && group !== "archivados") {
+    /* El último de Tigo de esa pestaña dice para quién se prepara. */
+    const p = state
+      ? state.purchases
+          .filter((x) => x.productKey === v.key && (deck === "v3mio" ? x.forSelf : deck === "v3comp" ? !x.forSelf : true))
+          .slice(-1)[0]
+      : null;
+    return `
+    <button class="oky-flow-voucher is-processing${v.count > 1 ? " has-pile" : ""}"
+      data-action="open-voucher" data-key="${v.openKey ?? v.key}" data-unit="${v.openUnit ?? (v.units || [0])[0]}"
+      data-deck="${deck}" data-group="${group}" type="button" aria-label="${v.label}, en proceso">
+      ${voucherPile(v.count)}
+      ${/* Sin punto de nuevo: todavía no hay código que estrenar. */ ""}
+      ${processingStackInner(v, p)}
+    </button>
+  `;
+  }
   return `
     <button class="oky-flow-voucher${group === "archivados" ? " is-archived" : ""}${v.count > 1 ? " has-pile" : ""}"
       style="background:${mark.bg};border-color:${mark.bg}"
@@ -5596,6 +5678,8 @@ function histIsUsed(state, p) {
      «Sin canjear». */
 function histStatus(state, p) {
   if (p.failed) return "Fallido";
+  /* Tigo se queda en proceso (ver PROCESSING_KEYS). */
+  if (isProcessing(p)) return "En proceso";
   if (p.corr || sectionOfVoucher(p.productKey) === "servicios") return "Pagado";
   const product = PRODUCTS[p.productKey] || {};
   if (sectionOfVoucher(p.productKey) === "gift" || product.untracked) {
@@ -5626,6 +5710,7 @@ const HIST_TONE = {
 function histSheetOf(state, p) {
   const status = histStatus(state, p);
   if (status === "Fallido") return "fallido";
+  if (status === "En proceso") return "proceso";
   if (status === "Pagado") return "servicios";
   if ((status === "Sin usar" || status === "Usada") && (p.forSelf || (PRODUCTS[p.productKey] || {}).untracked)) return "giftcard";
   return "default";
@@ -5865,7 +5950,21 @@ function histMenuSheet(state) {
   const acc = p.corr ? state.svc.accounts[p.corr] : null;
   const vale = sectionOfVoucher(p.productKey) !== "gift";
   const rows =
-    kind === "fallido"
+    kind === "proceso"
+      ? /* «Sheet / Opciones del vale · En proceso»: volver a comprar
+           queda apagado, con la pastilla que dice por qué, y no hay foto
+           que mandar porque el código todavía no llega. */
+        [
+          `<div class="oky-flow-cardmenu-row oky-hist-sheet-row is-disabled" aria-disabled="true">
+            <i class="fa-solid fa-cart-shopping oky-hist-sheet-icon" aria-hidden="true"></i>
+            <span class="oky-flow-cardmenu-label">Agregar al carrito</span>
+            <span class="oky-hist-pill is-info">En proceso</span>
+            <i class="fa-solid fa-chevron-right oky-flow-cardmenu-go" aria-hidden="true"></i>
+          </div>`,
+          row("detail", "magnifying-glass", "Ver detalle del vale"),
+          row("receipt", "file-invoice-dollar", "Enviar recibo"),
+        ]
+      : kind === "fallido"
       ? [
           row("rebuy", "cart-shopping", p.corr ? "Pagar de nuevo" : "Volver a comprar"),
           row("what", "circle-question", "¿Qué pasó?"),
@@ -6867,6 +6966,24 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   /* Pago fallido (F08-44): sello rojo en vez de los datos, el monto en
      gris, sin recordatorio y abajo «¿Qué pasó?». */
   const failed = (asPurchase || !!state.params.id) && !!(purchase && purchase.failed);
+  /* Tigo se queda en proceso: donde iría el código va el sello «En
+     Proceso» y el monto en gris (7700 · A1/A2). */
+  const processing = !failed && isProcessingKey(card.key);
+  /* Recién pagado (los primeros 15 s) dice que el pago ya está
+     confirmado; pasado ese tiempo, que está tardando un poco más. El
+     cambio lo hace el CSS con el tiempo que falta, así que un re-render
+     no lo reinicia. Vale en la poscompra, con el vale suelto o abierto
+     desde la pila; fuera de ella ya pasó ese rato. */
+  const procAt = purchase ? Number(String(purchase.id).split("-")[1]) : NaN;
+  const procFresh = asPurchase || (!!state.params.id && !histOrder);
+  const procWait = procFresh && Number.isFinite(procAt) ? Math.max(0, 15000 - (Date.now() - procAt)) : 0;
+  const procMsg = (title, note, cls = "") =>
+    `<span class="oky-flow-proc-msg${cls}" style="--proc-wait:${procWait}ms"><span class="oky-flow-proc-title">${title}</span><span class="oky-flow-proc-note">${note}</span></span>`;
+  const procLate = procMsg(
+    "Está tardando un poco más",
+    `Te avisaremos cuando tu vale esté listo. También lo verás en ${WALLET_NAME}.`,
+    procWait > 0 ? " is-late" : "",
+  );
 
   /* La parte de abajo de una gift card de USA: código corto en dos de
      cada tres, y barcode con PIN en la restante.
@@ -7013,7 +7130,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
       asPurchase
         ? purchaseHeader(state)
         : fromOrder
-          ? orderVoucherHeader({ failed, service: !!svcCorr })
+          ? orderVoucherHeader({ failed, service: !!svcCorr, processing })
           : /* En /miscompras, los vales de Para mí comparten desde la
                esquina de arriba (el ícono de compartir del sistema): hace
                lo mismo que «Mandale foto» de Para otros. */
@@ -7031,8 +7148,8 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
               })
             : titledHeader(title)
     }
-    <div class="oky-flow-section is-voucher${asPurchase ? " is-purchase" : ""}${failed ? " is-failed" : ""}">
-      <div class="oky-flow-card-carousel${failed ? " is-failed-card" : archived ? " is-redeemed is-archived" : shared ? " is-redeemed" : ""}">
+    <div class="oky-flow-section is-voucher${asPurchase ? " is-purchase" : ""}${failed ? " is-failed" : ""}${processing ? " is-processing" : ""}">
+      <div class="oky-flow-card-carousel${processing ? " is-processing-card" : ""}${failed ? " is-failed-card" : archived ? " is-redeemed is-archived" : shared ? " is-redeemed" : ""}">
       ${renderCardOrganism({
         /* Un vale de producto no es una gift card y el sistema ya
            tiene su anatomía (82513:86915): arriba el logo de la marca
@@ -7120,6 +7237,21 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
                 src: "oky-stamp-pago-fallido.webp",
                 alt: "Pago fallido",
                 caption: `ID de transacción #${digitsOf(bottomSeed, 12)}`,
+              },
+            }
+          : processing
+          ? {
+              bottomLines: [],
+              bottomShowButton: false,
+              bottomMedia: {
+                type: "stamp",
+                src: "Stamp_Enproceso@3x.webp",
+                alt: "En proceso",
+                caption: `${
+                  procWait > 0
+                    ? `<span class="oky-flow-proc-swap">${procMsg("Tu pago ya está confirmado", "En unos segundos verás el código de tu vale aquí.", " is-soon")}${procLate}</span>`
+                    : procLate
+                }<span class="oky-flow-proc-id">ID transacción #${digitsOf(bottomSeed, 11)}</span>`,
               },
             }
           : archived
@@ -7251,7 +7383,9 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
           ? purchaseFoot()
           : ""
     }
-    ${failed ? "" : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
+    ${/* En proceso todavía no hay código que mandar: desde la pila va
+         «Ver historial» (7700 · A1) y en Mis compras nada. */ ""}
+    ${failed ? "" : fromOrder ? (processing ? orderVoucherFoot("US") : orderVoucherFoot(orderMarket, headerBrand, id)) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
     ${navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;
@@ -7259,11 +7393,13 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
 
 /* Cabecera del vale abierto desde la pila de la poscompra: el toast de
    compra exitosa (Fat Toast de MARS) y la X que devuelve a la pila. */
-function orderVoucherHeader({ failed = false, service = false } = {}) {
+function orderVoucherHeader({ failed = false, service = false, processing = false } = {}) {
   return `
     <header class="oky-flow-header is-order-voucher">
       ${
-        failed
+        processing
+          ? processingToast()
+          : failed
           ? `<div class="oky-flow-toast is-error" role="alert">
         <i class="fa-regular fa-circle-xmark" aria-hidden="true"></i>
         <span>Pago fallido</span>
@@ -8545,9 +8681,17 @@ function payDetailSheet(state) {
             }</p>`
             }
           </div>
+          ${isProcessing(p) ? `<span class="oky-hist-pill is-info oky-flow-paydetail-pill">En proceso</span>` : ""}
         </div>`,
           )
           .join("")}
+        ${
+          /* D1: la línea gris debajo de los vales explica que no hay
+             que hacer nada. */
+          rows.some(isProcessing)
+            ? `<p class="oky-flow-paydetail-note">Estamos procesando tu vale. Te avisaremos cuando el código esté listo; no tienes que hacer nada.</p>`
+            : ""
+        }
         ${
           failedRows.length
             ? `<div class="oky-flow-paydetail-refund">
