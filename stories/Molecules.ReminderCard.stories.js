@@ -160,3 +160,50 @@ export const Carousel = {
     </div>
   `,
 };
+
+/* ── MARS · Reminder Card (8909:39673) ─────────────────────
+   Las 5 variantes del set de MARS: Mini y With Brand × Activo /
+   Apagado × Menú cerrado / presionado. Mismos datos que el master. */
+const MARS_REMINDER = "https://www.figma.com/design/5j7iSrNCzdga5CikWyoKJx/MARS?node-id=8909-39673";
+const MARS_BRAND = {
+  ...findReminderCard("Molecule/Reminder Card/With Brand"),
+  title: "Luz de Aracely",
+  body: "Hace 29 días pagaste Q188.50",
+};
+const MARS_MINI = findReminderCard("Molecule/Reminder Card/Mini");
+const MARS_REMINDER_STATES = [
+  { label: "Tipo=Mini · Activo · Menú cerrado", id: "8909:39600", card: { ...MARS_MINI } },
+  { label: "Tipo=Mini · Activo · Menú presionado", id: "8909:39614", card: { ...MARS_MINI, menuPressed: true } },
+  { label: "Tipo=With Brand · Activo · Menú cerrado", id: "8909:39628", card: { ...MARS_BRAND } },
+  { label: "Tipo=With Brand · Activo · Menú presionado", id: "8909:39645", card: { ...MARS_BRAND, menuPressed: true } },
+  { label: "Tipo=With Brand · Apagado", id: "8909:39659", card: { ...MARS_BRAND, off: true, ctaLabel: "Activar" } },
+];
+
+export const MarsEstados = {
+  name: "MARS · Estados",
+  parameters: {
+    controls: { disable: true },
+    docs: {
+      description: {
+        story:
+          `Las 5 variantes de [MARS · Reminder Card](${MARS_REMINDER}). ` +
+          "**Mini**: ícono de recordatorio + alias, «Hace 29 días pagaste Q188.50» y «Ver más», sin logo. " +
+          "**Menú presionado**: el ⋮ en un círculo de 32 px `--primary-main-a16` mientras la hoja está abierta (`menuPressed`). " +
+          "**Apagado**: fondo `--background`, textos `--disable-text`, logo apagado y CTA «Activar» (`off`).",
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story">
+      <div style="display:flex;flex-direction:column;gap:20px">
+        ${MARS_REMINDER_STATES.map(
+          (s) => `
+          <div>
+            <div class="mars-label">${s.label} · ${s.id}</div>
+            ${renderReminderCard({ ...s.card, showMenu: true, showCta: true })}
+          </div>`,
+        ).join("")}
+      </div>
+    </div>
+  `,
+};

@@ -11179,6 +11179,13 @@ body {
   font-size: 15px;
 }
 
+/* El sello suelto en Storybook (MARS «Sello / Agotado», sin rotar: el
+   giro de 12° lo pone cada pantalla). */
+.oky-sold-out-stamp.is-inline {
+  position: static;
+  transform: none;
+}
+
 /* Banner del carrusel que lleva a las marcas disponibles. */
 .oky-more-brands-banner {
   display: flex;
@@ -13194,6 +13201,56 @@ button.tactic-offer {
 
 .oky-flow-order-line .is-debit {
   color: var(--primary-main);
+}
+
+/* MARS «OKY Cash / Movimiento · Ajuste por devolución» y «· Ganado con
+   descuento pendiente»: la nota de por qué, la línea de hoy en morado y
+   la del próximo OKY Cash resaltada en warning. */
+.oky-flow-order-note {
+  padding: 5px 0 6px;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+.oky-flow-order-note .is-cash {
+  font-weight: 700;
+  color: var(--secondary-dark);
+}
+
+.oky-flow-order-line.is-today {
+  font-weight: 700;
+  color: var(--primary-main);
+}
+
+.oky-flow-order-line.is-today span:last-child {
+  font-weight: 600;
+}
+
+.oky-flow-order-line.is-pending {
+  margin-top: 2px;
+  padding: 5px 6px;
+  border-radius: 4px;
+  background: var(--warning-bg);
+  font-weight: 700;
+  color: var(--warning-text);
+}
+
+.oky-flow-order-line.is-pending span:last-child {
+  font-weight: 700;
+}
+
+/* Chips del movimiento: «Ajuste» gris y «Pendiente» en warning. */
+.history-card-chip.is-adjust {
+  background: var(--black-a24);
+  border-color: var(--grey-400);
+  color: var(--text-muted);
+}
+
+.history-card-chip.is-warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
 /* ── Pista de que hay más abajo (home) ───────────────────── */
@@ -22287,6 +22344,37 @@ button.carrusel-dot:focus-visible {
   align-self: center;
 }
 
+/* MARS «Reminder Card» · Menú=Presionado: el ⋮ dentro de un círculo de
+   32 px en primary/main al 16 %, mientras la hoja de opciones está
+   abierta. */
+.reminder-card-menu.is-pressed {
+  flex-basis: 32px;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  border-radius: 16px;
+  background: var(--primary-main-a16);
+}
+
+/* MARS «Reminder Card» · Estado=Apagado: fondo gris, textos en el gris
+   deshabilitado y el logo apagado. El ⋮ y el CTA «Activar» conservan
+   su color. */
+.reminder-card-molecule.is-off {
+  background: var(--background);
+  border-color: var(--divider);
+  box-shadow: none;
+}
+
+.reminder-card-molecule.is-off .reminder-card-title,
+.reminder-card-molecule.is-off .reminder-card-body {
+  color: var(--disable-text);
+}
+
+.reminder-card-molecule.is-off .reminder-card-brand img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
 /* El viewport del carrusel recorta en vertical: aire para la sombra. */
 .oky-flow-svc-reminders .reminder-carousel-viewport {
   padding-top: 2px;
@@ -23269,6 +23357,18 @@ button.carrusel-dot:focus-visible {
 .oky-hist-sheet-row.is-disabled .oky-hist-sheet-icon,
 .oky-hist-sheet-row.is-disabled .oky-flow-cardmenu-go {
   color: rgba(0, 0, 0, 0.26);
+}
+
+/* La hoja suelta en Storybook: sin atenuado, sin animación y con el
+   ancho del master (360). */
+.oky-hist-sheet.is-inline {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  z-index: auto;
+  width: 360px;
+  animation: none;
 }
 
 @font-face {

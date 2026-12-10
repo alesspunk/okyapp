@@ -1,4 +1,5 @@
 import { SHARE_ICON_ANDROID, SHARE_ICON_IOS } from "./_shared/okyCashParts";
+import { SERVICE_ART } from "./_shared/historyCardsMars";
 
 export default {
   title: "Atoms/Icons",
@@ -166,5 +167,84 @@ export const Share = {
     <div style="display:flex;gap:32px;align-items:center;color:var(--neutral-900, #1a1a1a)">
       <div style="display:flex;flex-direction:column;gap:8px;align-items:center">${SHARE_ICON_IOS}<div class="mars-label">iOS</div></div>
       <div style="display:flex;flex-direction:column;gap:8px;align-items:center">${SHARE_ICON_ANDROID}<div class="mars-label">Android y web</div></div>
+    </div>`,
+};
+
+/* ── MARS · íconos del Historial y de Servicios ──────────── */
+const MARS_FILE = "https://www.figma.com/design/5j7iSrNCzdga5CikWyoKJx/MARS?node-id=";
+const SERVICE_3D = [
+  ["generico", "Genérico", "9079:140316"],
+  ["internet", "Internet", "9079:140317"],
+  ["cable", "Cable", "9079:140318"],
+  ["movil", "Móvil", "9079:140319"],
+  ["electrico", "Eléctrico", "9079:140320"],
+  ["agua", "Agua", "9079:140321"],
+  ["gas", "Gas", "9079:140322"],
+];
+
+/* «Ícono servicio 3D» (9079:140315): el arte del tipo de servicio. Va en
+   el avatar de History Card / Servicio (26 px sobre el círculo de 40) y
+   en la lista de servicios. */
+export const ServicioTresD = {
+  name: "Ícono servicio 3D",
+  parameters: {
+    docs: {
+      description: {
+        story: `MARS: [Ícono servicio 3D · 9079:140315](${MARS_FILE}9079-140315). 7 tipos. PNG en \`images/servicio-3d-*.png\` (Genérico: \`pagos-ic-servicios.png\`).`,
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story" style="display:flex;flex-wrap:wrap;gap:24px">
+      ${SERVICE_3D.map(
+        ([key, label, id]) => `
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center;width:72px">
+          <img src="${SERVICE_ART[key]}" alt="" style="width:40px;height:40px;object-fit:contain" />
+          <div class="mars-label" style="text-align:center">${label}</div>
+          <div class="mars-label" style="color:var(--text-secondary)">${id}</div>
+        </div>`,
+      ).join("")}
+    </div>`,
+};
+
+/* «Icono / Recordatorio» (8930:39345): el calendario con check de Menú ›
+   Recordatorios, en primary/main. Va junto al alias de la Reminder Card
+   Mini (15 px). */
+export const Recordatorio = {
+  name: "Recordatorio",
+  parameters: {
+    docs: {
+      description: {
+        story: `MARS: [Icono / Recordatorio · 8930:39345](${MARS_FILE}8930-39345). En código es \`fa-regular fa-calendar-check\` en \`--primary-main\`.`,
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story" style="display:flex;gap:24px;align-items:flex-end;color:var(--primary-main)">
+      ${[24, 15].map(
+        (size) => `
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+          <i class="fa-regular fa-calendar-check" aria-hidden="true" style="font-size:${size}px"></i>
+          <div class="mars-label">${size} px</div>
+        </div>`,
+      ).join("")}
+    </div>`,
+};
+
+/* «Sello / Agotado» (9129:131760): borde y texto error/dark sobre blanco.
+   Cada pantalla lo gira 12° encima de la foto de la marca. */
+export const SelloAgotado = {
+  name: "Sello · Agotado",
+  parameters: {
+    docs: {
+      description: {
+        story: `MARS: [Sello / Agotado · 9129:131760](${MARS_FILE}9129-131760). Clase \`oky-sold-out-stamp\`; en Storybook se muestra suelto con \`is-inline\`.`,
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story" style="display:flex;gap:32px;align-items:center">
+      <span class="oky-sold-out-stamp is-inline">Agotado</span>
+      <span class="oky-sold-out-stamp is-inline" style="transform:rotate(-12deg)">Agotado</span>
     </div>`,
 };

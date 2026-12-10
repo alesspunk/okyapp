@@ -52,12 +52,22 @@ export function renderVoucherBadge({ type = "vale", count = 2, country = "US" } 
 
 /* Toast de estado de la poscompra (MARS · Poscompra / Toast de estado):
    ocupa el centro de la cabecera cuando la compra no dio OKY Cash. */
+/* Estados del toast. «En proceso» (HIS-33) y «Acreditada» (HIS-36) son
+   el Fat Toast de MARS (6434:20316) en warning y success, para la
+   recarga Tigo abierta desde el Historial. */
+export const STATUS_TOASTS = {
+  Exito: { tone: "is-success", icon: "fa-solid fa-circle-check", label: "Compra exitosa" },
+  Error: { tone: "is-error", icon: "fa-solid fa-circle-exclamation", label: "No se pudo completar" },
+  "En proceso": { tone: "is-warning", icon: "fa-regular fa-clock", label: "Compra en proceso" },
+  Acreditada: { tone: "is-success", icon: "fa-solid fa-circle-check", label: "Recarga acreditada" },
+};
+
 export function renderStatusToast({ estado = "Exito" } = {}) {
-  const ok = estado !== "Error";
+  const t = STATUS_TOASTS[estado] || STATUS_TOASTS.Exito;
   return `
-    <div class="oky-flow-toast ${ok ? "is-success" : "is-error"} is-header" role="status" style="flex:none">
-      <i class="fa-solid ${ok ? "fa-circle-check" : "fa-circle-exclamation"}" aria-hidden="true"></i>
-      <span>${ok ? "Compra exitosa" : "No se pudo completar"}</span>
+    <div class="oky-flow-toast ${t.tone} is-header" role="status" style="flex:none">
+      <i class="${t.icon}" aria-hidden="true"></i>
+      <span>${t.label}</span>
     </div>`;
 }
 
@@ -306,6 +316,83 @@ export function renderCashMovement({ positive = true, open = false, date = "15 /
             : ""
         }
       </div>
+    </div>`;
+}
+
+/* ── Movimiento · Ajuste por devolución (MARS 9079:140008) ──
+   Devolvieron un vale que había ganado OKY Cash: se descuenta lo ganado.
+   Sale primero del saldo de hoy y, si no alcanza, del próximo OKY Cash
+   ganado (nunca saldo negativo). Saldo=Mixto | Alcanza | Cero. */
+export const CASH_ADJUST_VARIANTS = {
+  mixto: { id: "9079:140009", today: 1.5, next: 3 },
+  alcanza: { id: "9079:140111", today: 4.5, next: 0 },
+  cero: { id: "9079:140213", today: 0, next: 4.5 },
+};
+
+const usd = (n) => `$${n.toFixed(2)}`;
+
+function cashPanel({ toggle, open, lines }) {
+  return `
+      <div class="oky-flow-order-panel">
+        <span class="oky-flow-order-toggle">
+          ${toggle}
+          <i class="fa-solid fa-chevron-${open ? "up" : "down"}" aria-hidden="true"></i>
+        </span>
+        ${open ? `<ul class="oky-flow-order-detail">${lines.join("")}</ul>` : ""}
+      </div>`;
+}
+
+export function renderCashAdjust({ saldo = "mixto", open = false, date = "05 / OCT / 2025", order = "Orden #01112398", brand = "Krispy Kreme", earned = 4.5 } = {}) {
+  const v = CASH_ADJUST_VARIANTS[saldo] || CASH_ADJUST_VARIANTS.mixto;
+  /* Todo quedó para el próximo OKY Cash: hoy no se descuenta nada. */
+  const pending = v.today === 0;
+  const today = v.today ? `- ${usd(v.today)}` : usd(0);
+  const row = renderHistoryCard({
+    key: "oky-cash",
+    id: v.id,
+    layout: "row",
+    icon: { src: "oky-activity-used.png", badge: { src: "oky-activity-down.png", tone: "down" } },
+    date,
+    amount: today,
+    amountTone: "debit",
+    meta: { type: "order", note: order },
+    chip: pending ? { label: "Pendiente", tone: "warning" } : { label: "Ajuste", tone: "adjust" },
+  });
+  const lines = [
+    `<li class="oky-flow-order-note">Devolviste tu ${brand}: se descuentan los <strong class="is-cash">${usd(earned)}</strong> que ganaste.</li>`,
+    `<li class="oky-flow-order-line is-today"><span>Hoy, de tu saldo</span><span>${today}</span></li>`,
+    v.next ? `<li class="oky-flow-order-line is-pending"><span>De tu próximo OKY Cash</span><span>- ${usd(v.next)}</span></li>` : "",
+  ];
+  return `
+    <div class="oky-flow-order has-panel${open ? " is-open" : ""}" style="width:328px">
+      ${row}
+      ${cashPanel({ toggle: "Por qué se descontó", open, lines })}
+    </div>`;
+}
+
+/* ── Movimiento · Ganado con descuento pendiente (MARS 9079:139898) ──
+   El OKY Cash que se gana después de un ajuste: el desglose muestra lo
+   ganado y, en amarillo, lo que se llevó el descuento pendiente. */
+export function renderCashEarnedPending({ open = false, date = "20 / OCT / 2025", order = "Orden #01112512", earnedFrom = "Walgreens · eGift Card $50", earned = 5, pendingBrand = "Krispy Kreme", pending = 3 } = {}) {
+  const row = renderHistoryCard({
+    key: "oky-cash",
+    id: open ? "9079:139948" : "9079:139899",
+    layout: "row",
+    icon: { src: "oky-activity-earned.png", badge: { src: "oky-activity-up.png", tone: "up" } },
+    date,
+    amount: `+ ${usd(earned - pending)}`,
+    amountTone: "credit",
+    meta: { type: "order", note: order },
+    chip: { label: "Ganado", tone: "success", className: OKY_CASH_CLASS },
+  });
+  const lines = [
+    `<li class="oky-flow-order-line"><span>${earnedFrom}</span><span class="is-credit">+ ${usd(earned)}</span></li>`,
+    `<li class="oky-flow-order-line is-pending"><span>Descuento pendiente · ${pendingBrand}</span><span>- ${usd(pending)}</span></li>`,
+  ];
+  return `
+    <div class="oky-flow-order has-panel${open ? " is-open" : ""}" style="width:328px">
+      ${row}
+      ${cashPanel({ toggle: "Con qué lo ganaste", open, lines })}
     </div>`;
 }
 

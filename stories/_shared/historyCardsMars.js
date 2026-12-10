@@ -107,7 +107,7 @@ export function histFoot(kind, amount) {
   return rows[kind] || "";
 }
 
-const SERVICE_ART = {
+export const SERVICE_ART = {
   generico: "pagos-ic-servicios.png",
   electrico: "servicio-3d-electrica.png",
   agua: "servicio-3d-agua.png",

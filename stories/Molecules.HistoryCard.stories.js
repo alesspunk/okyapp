@@ -13,7 +13,7 @@ import {
   resolveHistoryCard,
 } from "./_shared/historyCards";
 
-import { renderCashMovement } from "./_shared/okyCashParts";
+import { renderCashAdjust, renderCashEarnedPending, renderCashMovement } from "./_shared/okyCashParts";
 import {
   HIST_STATES,
   histCash,
@@ -169,6 +169,61 @@ export const OkyCashMovement = {
 };
 
 
+
+const MARS_MOV = "https://www.figma.com/design/5j7iSrNCzdga5CikWyoKJx/MARS?node-id=";
+const movCell = (label, body) => `
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="mars-label">${label}</div>
+    ${body}
+  </div>`;
+
+/* MARS «OKY Cash / Movimiento · Ajuste por devolución» (9079:140008):
+   Saldo=Mixto | Alcanza | Cero × Cerrado | Abierto. */
+export const OkyCashAjuste = {
+  name: "OKY Cash · Movimiento · Ajuste por devolución",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          `MARS: [9079:140008](${MARS_MOV}9079-140008). Devolvieron un vale que había ganado OKY Cash: se descuenta lo ganado, ` +
+          "primero del saldo de hoy y, si no alcanza, del próximo OKY Cash ganado. Nunca hay saldo negativo. " +
+          "**Mixto**: parte hoy y parte después. **Alcanza**: todo sale del saldo. **Cero**: no hay saldo, chip «Pendiente» y monto $0.00.",
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story" style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+      ${["mixto", "alcanza", "cero"]
+        .map(
+          (saldo) => `
+        <div style="display:flex;flex-direction:column;gap:16px">
+          ${movCell(`Saldo=${saldo[0].toUpperCase() + saldo.slice(1)} · Cerrado`, renderCashAdjust({ saldo }))}
+          ${movCell(`Saldo=${saldo[0].toUpperCase() + saldo.slice(1)} · Abierto`, renderCashAdjust({ saldo, open: true }))}
+        </div>`,
+        )
+        .join("")}
+    </div>`,
+};
+
+/* MARS «OKY Cash / Movimiento · Ganado con descuento pendiente»
+   (9079:139898): Cerrado | Abierto. */
+export const OkyCashGanadoPendiente = {
+  name: "OKY Cash · Movimiento · Ganado con descuento pendiente",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          `MARS: [9079:139898](${MARS_MOV}9079-139898). El OKY Cash que se gana después de un ajuste: ` +
+          "el desglose muestra lo ganado y, resaltado en warning, el descuento pendiente que se cobra de ahí.",
+      },
+    },
+  },
+  render: () => `
+    <div class="mars-story" style="display:flex;flex-direction:column;gap:16px">
+      ${movCell("Estado=Cerrado", renderCashEarnedPending())}
+      ${movCell("Estado=Abierto", renderCashEarnedPending({ open: true }))}
+    </div>`,
+};
 
 /* ── Historial (MARS · OA-548) ────────────────────────────
    Las History Card de «3 · Componentes creados o actualizados» en

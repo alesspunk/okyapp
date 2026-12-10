@@ -36,17 +36,16 @@ export const REMINDER_CARD_VARIANTS = [
     path: "Molecule/Reminder Card/Mini",
     key: "mini",
     kind: "mini",
-    id: "",
-    title: "Electricidad de Daniel Paz",
-    body: "Hace 27 días · Q302.00",
+    /* MARS «Reminder Card» · Tipo=Mini (8909:39600). */
+    id: "8909:39600",
+    title: "Luz de Aracely",
+    titleIcon: "calendar-check",
+    body: "Hace 29 días pagaste Q188.50",
     ctaLabel: "Ver más",
-    brand: {
-      src: "eggsa.png",
-      alt: "EEGSA",
-    },
+    brand: null,
     pills: [],
     recommendation:
-      "Versión compacta (una sola fila, ~68px) para el carrusel de la pantalla de la marca: logo, título, contexto en una línea, CTA chico y menú. La completa se queda para la lista de Recordatorios.",
+      "Versión compacta (una fila, 60px) para el carrusel de la pantalla de la marca: ícono de recordatorio + alias, último pago en una línea, CTA chico «Ver más» y menú. Sin logo: la marca ya está grande arriba. La completa se queda para la lista de Recordatorios.",
   },
   {
     path: "Molecule/Reminder Card/With Channels",
@@ -103,6 +102,8 @@ export function resolveReminderCard(args = {}) {
     ctaLabel: args.ctaLabel?.trim() || base.ctaLabel,
     showMenu: typeof args.showMenu === "boolean" ? args.showMenu : true,
     showCta: typeof args.showCta === "boolean" ? args.showCta : true,
+    off: !!args.off,
+    menuPressed: !!args.menuPressed,
   };
 }
 
@@ -112,7 +113,7 @@ function renderMenu(card) {
   }
 
   return `
-    <button class="reminder-card-menu" type="button" aria-label="Más opciones">
+    <button class="reminder-card-menu${card.menuPressed ? " is-pressed" : ""}" type="button" aria-label="Más opciones">
       <i class="fa-light fa-ellipsis-vertical" aria-hidden="true"></i>
     </button>
   `;
@@ -229,7 +230,7 @@ function renderApprovalCard(card) {
    surface, borde y menú; el CTA pasa a btn-small. */
 function renderMiniCard(card) {
   return `
-    <article class="reminder-card-molecule is-mini" data-pen-id="${card.id}">
+    <article class="reminder-card-molecule is-mini${card.off ? " is-off" : ""}" data-pen-id="${card.id}">
       ${
         card.brand?.src
           ? `<div class="reminder-card-brand reminder-card-mini-brand">
@@ -266,7 +267,7 @@ export function renderReminderCard(card) {
   }
 
   return `
-    <article class="reminder-card-molecule is-${card.key}" data-pen-id="${card.id}">
+    <article class="reminder-card-molecule is-${card.key}${card.off ? " is-off" : ""}" data-pen-id="${card.id}">
       <div class="reminder-card-top">
         <div class="reminder-card-main">
           <h3 class="reminder-card-title">${card.title}</h3>

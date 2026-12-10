@@ -208,9 +208,26 @@ export const PaymentRequestInfo = {
    ahí va la pastilla de saldo y no el toast. */
 export const PoscompraToast = {
   name: "Poscompra · Toast de estado",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "**Exito** y **Error**: MARS «Poscompra / Toast de estado» (8367:207911). " +
+          "**En proceso** («Compra en proceso», warning, HIS-33) y **Acreditada** («Recarga acreditada», success, HIS-36): " +
+          "el Fat Toast de MARS (6434:20316) en la recarga Tigo abierta desde el Historial.",
+      },
+    },
+  },
   render: () => `
     <div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start">
-      ${renderStatusToast({ estado: "Exito" })}
-      ${renderStatusToast({ estado: "Error" })}
+      ${["Exito", "Error", "En proceso", "Acreditada"]
+        .map(
+          (estado) => `
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="mars-label">Estado=${estado}</div>
+          ${renderStatusToast({ estado })}
+        </div>`,
+        )
+        .join("")}
     </div>`,
 };
