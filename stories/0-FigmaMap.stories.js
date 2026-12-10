@@ -56,6 +56,13 @@ const FIGMA_MAP = [
   { mars: "Slider / Monto", node: "8367:207961", story: "/docs/atoms-slider--docs", label: "Atoms/Slider", estado: "igual" },
   { mars: "Carrito / Cantidad", node: "8367:207999", story: "/story/molecules-quantity-input--cart-quantity", label: "Molecules/Quantity Input › Carrito · Cantidad", estado: "igual" },
   { mars: "Icono / Compartir", node: "8478:81710", story: "/story/atoms-icons--share", label: "Atoms/Icons › Compartir", estado: "igual" },
+  /* Historial (OA-548): History Card de MARS en «Molecules/History Card › Historial · …». */
+  { mars: "History Card / Orden", node: "9079:139671", story: "/story/molecules-history-card--historial-orden", label: "Molecules/History Card › Historial · Orden", estado: "igual" },
+  { mars: "History Card / Ítem", node: "9079:139661", story: "/story/molecules-history-card--historial-item", label: "Molecules/History Card › Historial · Ítem", estado: "igual" },
+  { mars: "History Card / Estado", node: "9079:139624", story: "/story/molecules-history-card--historial-estado", label: "Molecules/History Card › Historial · Estado (pastillas)", estado: "igual", nota: "11 pastillas. OA-548 también pide «Sin tiempo real» y «Acreditada»: faltan en MARS y en Storybook." },
+  { mars: "History Card / Servicio", node: "9079:139695", story: "/story/molecules-history-card--historial-servicio", label: "Molecules/History Card › Historial · Servicio", estado: "igual" },
+  { mars: "History Card / OKY Cash", node: "9245:39924", story: "/story/molecules-history-card--historial-oky-cash", label: "Molecules/History Card › Historial · OKY Cash", estado: "igual" },
+  { mars: "History Card / Ítem · OKY Cash", node: "9245:39421", story: "/story/molecules-history-card--historial-oky-cash", label: "Molecules/History Card › Historial · OKY Cash", estado: "igual" },
   /* Solo en Storybook: falta su componente en MARS. */
   { mars: "OKY Cash / Fila de método de pago", node: "8556:111259", story: "/docs/molecules-payment-method-row--docs", label: "Molecules/Payment Method Row", estado: "igual", nota: "Nuevo en MARS (19/10); las 48 filas de Pages 3.0 son instancias. Agregar tarjeta y Aviso aún no son variante en MARS." },
   { mars: "—", story: "/story/molecules-navigation--oky-cash-coin", label: "Molecules/Navigation › OKY Cash · Moneda", estado: "solo-storybook" },
