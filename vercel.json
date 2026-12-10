@@ -146,23 +146,23 @@
     },
     {
       "source": "/miscompras",
-      "destination": "/prototypes/oky-cash/index.html"
+      "destination": "/prototypes/oky-cash-web/index.html"
     },
     {
       "source": "/miscompras/usa",
-      "destination": "/prototypes/oky-cash/index.html"
+      "destination": "/prototypes/oky-cash-web/index.html"
     },
     {
       "source": "/miscompras/latam",
-      "destination": "/prototypes/oky-cash/index.html"
+      "destination": "/prototypes/oky-cash-web/index.html"
     },
     {
       "source": "/miscompras/gua",
-      "destination": "/prototypes/oky-cash/index.html"
+      "destination": "/prototypes/oky-cash-web/index.html"
     },
     {
       "source": "/miscompras/sintarjetas",
-      "destination": "/prototypes/oky-cash/index.html"
+      "destination": "/prototypes/oky-cash-web/index.html"
     },
     {
       "source": "/prototypes/oky-cash/timer",
@@ -230,6 +230,15 @@
     }
   ],
   "headers": [
+    {
+      "source": "/public/fontawesome-pro/webfonts/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    },
     {
       "source": "/prototypes/oky-cash-web/assets/:path*",
       "headers": [

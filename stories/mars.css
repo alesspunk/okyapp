@@ -2865,13 +2865,17 @@ body {
   margin-top: 10px;
 }
 
-/* ── Font Awesome compatibility (kit custom + local FA6 pro) ── */
+/* ── Font Awesome compatibility (kit custom + local FA6 pro) ──
+   Las caras Pro van en woff2 (520–694 KB cada una); el OTF queda solo
+   de respaldo para navegadores sin woff2, que no lo descargan si no
+   les hace falta. */
 @font-face {
   font-family: "Font Awesome 6 Pro";
   font-style: normal;
   font-weight: 100;
   font-display: block;
-  src: url("/public/fontawesome-pro/webfonts/fa-pro-light-300.otf") format("opentype");
+  src: url("/public/fontawesome-pro/webfonts/fa-pro-light-300.woff2") format("woff2"),
+    url("/public/fontawesome-pro/webfonts/fa-pro-light-300.otf") format("opentype");
 }
 
 @font-face {
@@ -2879,7 +2883,8 @@ body {
   font-style: normal;
   font-weight: 300;
   font-display: block;
-  src: url("/public/fontawesome-pro/webfonts/fa-pro-light-300.otf") format("opentype");
+  src: url("/public/fontawesome-pro/webfonts/fa-pro-light-300.woff2") format("woff2"),
+    url("/public/fontawesome-pro/webfonts/fa-pro-light-300.otf") format("opentype");
 }
 
 @font-face {
@@ -2887,7 +2892,8 @@ body {
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("/public/fontawesome-pro/webfonts/fa-pro-regular-400.otf") format("opentype");
+  src: url("/public/fontawesome-pro/webfonts/fa-pro-regular-400.woff2") format("woff2"),
+    url("/public/fontawesome-pro/webfonts/fa-pro-regular-400.otf") format("opentype");
 }
 
 @font-face {
@@ -2895,7 +2901,8 @@ body {
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url("/public/fontawesome-pro/webfonts/fa-pro-solid-900.otf") format("opentype");
+  src: url("/public/fontawesome-pro/webfonts/fa-pro-solid-900.woff2") format("woff2"),
+    url("/public/fontawesome-pro/webfonts/fa-pro-solid-900.otf") format("opentype");
 }
 
 .fa-regular,

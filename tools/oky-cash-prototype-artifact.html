@@ -2886,7 +2886,10 @@ body {
   margin-top: 10px;
 }
 
-/* ── Font Awesome compatibility (kit custom + local FA6 pro) ── */
+/* ── Font Awesome compatibility (kit custom + local FA6 pro) ──
+   Las caras Pro van en woff2 (520–694 KB cada una); el OTF queda solo
+   de respaldo para navegadores sin woff2, que no lo descargan si no
+   les hace falta. */
 @font-face {
   font-family: "Font Awesome 6 Pro";
   font-style: normal;
