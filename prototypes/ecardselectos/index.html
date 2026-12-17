@@ -569,7 +569,7 @@ input { font: inherit; }
           <div class="dui-field" id="duiField" data-state="preset">
             <span class="lbl">DUI</span>
             <span class="value" id="duiValue"></span>
-            <input id="duiInput" inputmode="numeric" autocomplete="off" maxlength="10" aria-label="DUI" tabindex="-1">
+            <input id="duiInput" inputmode="numeric" autocomplete="off" maxlength="9" aria-label="DUI" tabindex="-1">
             <button class="end edit" id="duiEdit" aria-label="Editar DUI"><i class="fa">&#xf044;</i></button>
             <button class="end clear" id="duiClear" aria-label="Cancelar edición" hidden><i class="fa">&#xf057;</i></button>
             <span class="end ok" id="duiOk" hidden><img src="assets/oky-check-3d.png" alt=""></span>
@@ -605,9 +605,9 @@ input { font: inherit; }
     { id: "combustible", name: "Combustible", brands: [["puma", "Puma"], ["shell", "Shell"]] },
   ];
   const CONTACTS = [
-    { id: "cb", name: "Cristi Barrios", initials: "CB", phone: "76050006", dui: "03918264-7", created: 2 },
-    { id: "ce", name: "Ceci Beltran", initials: "CB", phone: "75872953", dui: "05271938-4", created: 3 },
-    { id: "sp", name: "Sandra Peña", initials: "SP", phone: "78774326", dui: "04567891-2", created: 1 },
+    { id: "cb", name: "Cristi Barrios", initials: "CB", phone: "76050006", dui: "039182647", created: 2 },
+    { id: "ce", name: "Ceci Beltran", initials: "CB", phone: "75872953", dui: "052719384", created: 3 },
+    { id: "sp", name: "Sandra Peña", initials: "SP", phone: "78774326", dui: "045678912", created: 1 },
   ];
   const FEE = 0.5, MIN = 5, MAX = 100;
 
@@ -616,7 +616,8 @@ input { font: inherit; }
   const fmtCard = n => Number.isInteger(n) ? String(n) : n.toFixed(2);
   const phoneDash = p => p.slice(0, 4) + "-" + p.slice(4);
   const digits = s => s.replace(/\D/g, "");
-  const duiFormat = d => d.length > 8 ? d.slice(0, 8) + "-" + d.slice(8, 9) : d;
+  // El DUI va sin guion: 9 dígitos seguidos.
+  const duiFormat = d => d.slice(0, 9);
 
   /* ── Navegación ─────────────────────────────────────── */
   function go(id) {
@@ -770,7 +771,7 @@ input { font: inherit; }
   function paintDui() {
     const st = duiState();
     field.dataset.state = st;
-    const MASK = "00000000-0";
+    const MASK = "000000000";
     const val = $("#duiValue");
     if (st === "preset") val.textContent = linkedDui();
     else if (st === "done") val.textContent = state.duiDraft;
@@ -804,11 +805,6 @@ input { font: inherit; }
     if (d.length === 9) setTimeout(() => duiInput.blur(), 60);
   });
   duiInput.addEventListener("keydown", e => {
-    // Borrar justo después del guion borra también el dígito anterior.
-    if (e.key === "Backspace" && /-$/.test(duiInput.value.slice(0, duiInput.selectionStart))) {
-      e.preventDefault();
-      const d = digits(duiInput.value); state.duiDraft = duiFormat(d.slice(0, 7)); duiInput.value = state.duiDraft; paintDui();
-    }
     if (e.key === "Enter" && duiState() === "done") $("#duiConfirm").click();
   });
   overlay.addEventListener("click", e => { if (e.target === overlay) closeDui(); });
