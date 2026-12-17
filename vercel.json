@@ -93,6 +93,14 @@
       "destination": "/prototypes/accesibilidad/index.html"
     },
     {
+      "source": "/ecardselectos",
+      "destination": "/prototypes/ecardselectos/index.html"
+    },
+    {
+      "source": "/prototypes/ecardselectos",
+      "destination": "/prototypes/ecardselectos/index.html"
+    },
+    {
       "source": "/yayo-prototype-demo.html",
       "destination": "/prototypes/yayo/index.html"
     },
