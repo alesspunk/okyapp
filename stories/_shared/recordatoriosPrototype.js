@@ -957,7 +957,7 @@ function navbar(active, state) {
         ${item("home", "Home", "house", "go:servicios")}
         ${item("notif", "Notificaciones", "bell", "go:notifs")}
         ${item("okycash", "OKY Cash", null, "toast:OKY Cash está fuera de este prototipo")}
-        ${item("ayuda", "Ayuda", "comments", "toast:Ayuda está fuera de este prototipo")}
+        ${item("ayuda", "Ayuda", "messages", "toast:Ayuda está fuera de este prototipo")}
         ${item("menu", "Menú", "bars", "open-menu")}
       </div>
     </nav>
