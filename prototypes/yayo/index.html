@@ -22264,7 +22264,7 @@ button.carrusel-dot:focus-visible {
    With Brand en una sola fila (~68px): logo, título y contexto, CTA
    chico y menú. Para el carrusel de la pantalla de la marca. */
 /* Recordatorios › Apagados: la card en disable (gris, sin sombra, logo
-   apagado). El CTA «Activar» conserva su morado. */
+   al 50 %). El CTA «Activar» conserva su morado. */
 .oky-flow-svc-off {
   display: contents;
 }
@@ -22281,8 +22281,18 @@ button.carrusel-dot:focus-visible {
 }
 
 .oky-flow-svc-off .reminder-card-brand img {
-  filter: grayscale(1);
   opacity: 0.5;
+}
+
+/* En la lista de Recordatorios el ⋮ es el de MARS (PSV-29/30): Light,
+   18px, gris de texto secundario; en activos y apagados. */
+.oky-flow-svc-list .reminder-card-menu {
+  color: rgba(0, 0, 0, 0.54);
+}
+
+.oky-flow-svc-list .reminder-card-menu i {
+  font-size: 18px;
+  font-weight: 300;
 }
 
 .reminder-card-molecule.is-mini {
@@ -22486,6 +22496,12 @@ button.carrusel-dot:focus-visible {
    pantalla, como en MARS (PSV-29B). Si hay apagados, quedan debajo. */
 .oky-flow-svc-reminders-empty {
   margin: 96px 0 24px;
+}
+
+/* Sin apagados debajo queda como PSV-29B: la ilustración a 278px del
+   borde de arriba de la pantalla. */
+.oky-flow-svc-reminders-empty:last-child {
+  margin-top: 198px;
 }
 
 /* «PAGOS DEL MES» en el home de GUA (MARS PSV-01): entre la pastilla de

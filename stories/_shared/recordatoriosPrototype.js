@@ -968,7 +968,7 @@ function menuSheet(state) {
   const due = dueAccounts(state).length;
   const rows = [
     { label: "Mis compras", icon: "bag-shopping", style: "solid", action: "menu:miscompras" },
-    { label: "Recordatorios", icon: "calendar-check", action: "menu:recordatorios", badge: due },
+    { label: "Recordatorios", icon: "calendar-check", action: "menu:recordatorios" },
     { label: "Notificaciones", icon: "envelope", action: "menu:notifs" },
     { label: "Historial", icon: "clock-rotate-left" },
     { label: "Mi billetera", icon: "wallet" },

@@ -8472,7 +8472,7 @@ function svcFilterLabel(state) {
 
 /* ── Reminder Card de MARS (99105:14325, With Brand) ──────
    Se pinta con el mismo renderer de Storybook y aquí solo se le cuelgan
-   las acciones. El CTA es el del componente, «Ver saldo», y consulta
+   las acciones. El CTA es «Ver más», como en MARS, y consulta
    solo: ya no hay «Ver detalle» → «Consultar». */
 function svcReminderData(state, acc, { mini = false, menu = true } = {}) {
   const st = svcStatus(state, acc.corr);
@@ -8508,8 +8508,10 @@ function svcReminderData(state, acc, { mini = false, menu = true } = {}) {
     title: escapeHtml(acc.alias),
     body,
     brand: { src: prov.art, alt: prov.label },
-    ctaLabel: acc.reminder ? "Ver saldo" : "Activar",
-    showMenu: acc.reminder,
+    /* Como en MARS (PSV-29/30): «Ver más» en los activos y ⋮ también en
+       los apagados. */
+    ctaLabel: acc.reminder ? "Ver más" : "Activar",
+    showMenu: true,
     showCta: true,
   };
 }
@@ -8519,12 +8521,10 @@ function svcReminderData(state, acc, { mini = false, menu = true } = {}) {
 function svcWire(html, accounts) {
   let out = html;
   accounts.forEach((acc) => {
-    if (acc.reminder) {
-      out = out.replace(
-        'class="reminder-card-menu" type="button" aria-label="Más opciones"',
-        `class="reminder-card-menu" data-action="svc-menu" data-corr="${acc.corr}" type="button" aria-label="Opciones de ${escapeHtml(acc.alias)}"`,
-      );
-    }
+    out = out.replace(
+      'class="reminder-card-menu" type="button" aria-label="Más opciones"',
+      `class="reminder-card-menu" data-action="svc-menu" data-corr="${acc.corr}" type="button" aria-label="Opciones de ${escapeHtml(acc.alias)}"`,
+    );
     out = out.replace(
       'reminder-card-cta" type="button"',
       `reminder-card-cta" data-action="${acc.reminder ? "svc-consult" : "svc-on"}" data-corr="${acc.corr}" type="button"`,
@@ -9199,7 +9199,10 @@ function svcMenuSheet(state) {
            (mismo icono que en el Menú). */
         state.screen === "eegsa" || state.screen === "homegua"
           ? row("svc-open-reminders", "calendar-check", "Ver recordatorios")
-          : row("svc-ask-off", "bell-slash", "Apagar recordatorio")
+          : /* Un apagado no se vuelve a apagar: se enciende con «Activar». */
+            acc.reminder
+            ? row("svc-ask-off", "bell-slash", "Apagar recordatorio")
+            : ""
       }
     </section>
   `;
