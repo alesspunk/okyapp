@@ -418,7 +418,7 @@ function activityList(state) {
   if (!list.length) {
     return `
       <div class="rec-empty">
-        <img src="oky-campana-3d.png" alt="" class="rec-empty-art" />
+        <img src="oky-calendario-3d.png" alt="" class="rec-empty-art" />
         <p class="rec-empty-title">No hay pagos en este rango</p>
         <p class="rec-empty-note">Prueba con un período más largo o quita el filtro.</p>
         <button class="btn btn-outlined btn-small" data-action="clear-filter" type="button">Quitar filtro</button>
@@ -771,7 +771,7 @@ function screenExito(state) {
     </header>
     <div class="rec-body has-cta">
       ${voucher(state, pay)}
-      ${reminderRow(state, pay.corr, { title: "Recuérdame pagar", origin: "exito" })}
+      ${reminderRow(state, pay.corr, { title: "Activar recordatorio", origin: "exito" })}
     </div>
     <div class="oky-flow-cta-bar rec-cta-bar">
       <button class="btn btn-outlined btn-large rec-full" data-action="send-photo" type="button">
@@ -845,7 +845,7 @@ function screenVoucher(state) {
       ${voucher(state, pay, { repay: true })}
     </div>
     <div class="oky-flow-cta-bar rec-cta-bar">
-      ${reminderRow(state, corr, { title: "Recuérdame pagar", origin: "voucher" })}
+      ${reminderRow(state, corr, { title: "Activar recordatorio", origin: "voucher" })}
     </div>
   `;
 }
@@ -968,7 +968,7 @@ function menuSheet(state) {
   const due = dueAccounts(state).length;
   const rows = [
     { label: "Mis compras", icon: "bag-shopping", style: "solid", action: "menu:miscompras" },
-    { label: "Recordatorios", icon: "bell", action: "menu:recordatorios", badge: due },
+    { label: "Recordatorios", icon: "calendar-check", action: "menu:recordatorios", badge: due },
     { label: "Notificaciones", icon: "envelope", action: "menu:notifs" },
     { label: "Historial", icon: "clock-rotate-left" },
     { label: "Mi billetera", icon: "wallet" },
@@ -1083,7 +1083,7 @@ function confirmOffSheet() {
       </button>
       <h2 class="oky-flow-sheet-title" id="rec-off-title">¿Quieres apagar este recordatorio?</h2>
       <p class="oky-flow-sheet-note">Si lo apagas, OKY no te avisará antes del próximo pago de este número. Puedes volver a encenderlo cuando quieras desde Recordatorios.</p>
-      <div class="oky-flow-sheet-art"><img class="rec-sheet-art" src="oky-campana-3d.png" alt="" /></div>
+      <div class="oky-flow-sheet-art"><img class="rec-sheet-art" src="oky-calendario-3d.png" alt="" /></div>
       <div class="oky-flow-sheet-actions">
         <button class="oky-flow-sheet-confirm" data-action="keep-on" type="button">Mantener activo</button>
         <button class="oky-flow-sheet-dismiss" data-action="confirm-off" type="button">Darme de baja</button>

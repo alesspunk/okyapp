@@ -1787,6 +1787,9 @@ const MENU_ITEMS = [
   { label: "Notificaciones", icon: "bell" },
   /* Menú › Historial (9082:102253): cada orden pagada, por pestaña. */
   { label: "Historial", icon: "clock-rotate-left", action: "menu:historial" },
+  /* OKY shops: apunta al Explora de antes (puntos de canje). Esa pantalla
+     no está en este prototipo. */
+  { label: "OKY shops", icon: "map" },
   { label: "Contactos", icon: "address-book", action: "open-contacts" },
   { label: "Perfil", icon: "user" },
   { label: "Ayuda", icon: "circle-question" },
@@ -5987,7 +5990,7 @@ function histMenuSheet(state) {
         ? [
             row("payagain", "rotate-right", "Pagar de nuevo"),
             row("detail", "magnifying-glass", "Ver detalle"),
-            acc ? toggle("reminder", "calendar-check", "Recuérdame pagar", !!acc.reminder) : "",
+            acc ? toggle("reminder", "calendar-check", "Activar recordatorio", !!acc.reminder) : "",
             row("receipt", "file-invoice-dollar", "Enviar recibo"),
           ]
         : kind === "giftcard"
@@ -7365,7 +7368,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         svcCorr && !failed
           ? /* Un pago de servicio no se marca como usado: lleva un solo
                interruptor, el del recordatorio (sin doble toggle). */
-            svcReminderSwitch(state, svcCorr, "Recuérdame pagar")
+            svcReminderSwitch(state, svcCorr, "Activar recordatorio")
           : ""
       }
     </div>
@@ -7523,7 +7526,7 @@ const CONFIRM_SHEETS = {
   /* SRV-02 / SRV-07: apagar el recordatorio de una cuenta. La salida
      principal es mantenerlo. */
   svcoff: {
-    art: "oky-campana-3d.png",
+    art: "oky-calendario-3d.png",
     title: "¿Apagar este recordatorio?",
     note: (state) => {
       const acc = state.svc.accounts[state.sheet.key] || {};
@@ -8531,7 +8534,10 @@ function svcWire(html, accounts) {
 }
 
 function svcReminderCard(state, acc) {
-  return svcWire(renderReminderCard(svcReminderData(state, acc)), [acc]);
+  const html = svcWire(renderReminderCard(svcReminderData(state, acc)), [acc]);
+  /* El que se acaba de activar sube encendido a ACTIVOS con una aureola
+     morada un momento, para ver cuál fue entre tantos. */
+  return state.svc.flash === acc.corr ? html.replace('class="reminder-card-molecule ', 'class="reminder-card-molecule is-flash ') : html;
 }
 
 /* Carrusel de recordatorios (99105:14130), el organismo de Storybook. */
@@ -8573,9 +8579,9 @@ function svcDueCorrs(state) {
     .map((a) => a.corr);
 }
 
-/* La campana con sonido (bell-ring de Font Awesome Pro, solid). Va como
-   SVG porque el prototipo suelto solo trae los glifos de Free. */
-const BELL_RING_SVG = `<svg class="oky-flow-svc-bell-icon" viewBox="0 0 512 512" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M256 0C238.3 0 224 14.3 224 32V51.2C151 66 96 130.6 96 208V226.8C96 273.8 78.7 319.2 47.5 354.4L40.1 362.7C31.7 372.1 29.7 385.6 34.8 397.1C39.9 408.6 51.4 416 64 416H448C460.6 416 472 408.6 477.2 397.1C482.4 385.6 480.3 372.1 471.9 362.7L464.5 354.4C433.3 319.2 416 273.9 416 226.8V208C416 130.6 361 66 288 51.2V32C288 14.3 273.7 0 256 0ZM301.3 493.3C313.3 481.3 320 465 320 448H256H192C192 465 198.7 481.3 210.7 493.3C222.7 505.3 239 512 256 512C273 512 289.3 505.3 301.3 493.3ZM113.4 15.4C104.3 5.8 89.1 5.4 79.5 14.6C30.5 61.2 0 127.1 0 200C0 213.3 10.7 224 24 224C37.3 224 48 213.3 48 200C48 140.7 72.8 87.3 112.6 49.4C122.2 40.3 122.6 25.1 113.4 15.5ZM113.4 15.4ZM399.4 49.4C439.2 87.3 464 140.7 464 200C464 213.3 474.7 224 488 224C501.3 224 512 213.3 512 200C512 127.1 481.5 61.2 432.6 14.6C423 5.5 407.8 5.8 398.7 15.4C389.6 25 389.9 40.2 399.5 49.3ZM399.4 49.4Z"/></svg>`;
+/* El ícono de Recordatorios es el calendario con check (calendar-check,
+   solid): la campana ya es de Notificaciones. Está en Free y en Pro. */
+const BELL_RING_SVG = `<i class="fa-solid fa-calendar-check oky-flow-svc-bell-icon" aria-hidden="true"></i>`;
 
 
 function svcBell(state) {
@@ -9013,10 +9019,10 @@ function screenSvcReminders(state) {
           ? `<h2 class="oky-flow-history-label">ACTIVOS</h2>
              ${on.map((a) => svcReminderCard(state, a)).join("")}`
           : /* Sin activos: el estado vacío de siempre (Wallet / Estado
-               vacío, como la actividad sin pagos), con la campana 3D de
+               vacío, como la actividad sin pagos), con el calendario 3D de
                Recordatorios. MARS · PSV-29B. */
             `<div class="oky-flow-cash-empty is-wallet oky-flow-svc-reminders-empty">
-              <span class="oky-flow-cash-empty-art"><img src="oky-campana-3d.png" alt="" /></span>
+              <span class="oky-flow-cash-empty-art"><img src="oky-calendario-3d.png" alt="" /></span>
               <h2 class="oky-flow-cash-empty-title">No tienes recordatorios activos</h2>
               <p class="oky-flow-cash-empty-note">Se encienden al pagar un servicio: te avisamos cuando llegue la próxima factura.</p>
             </div>`
@@ -12715,9 +12721,22 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       if (acc) {
         acc.reminder = true;
         svcStamp(state.svc, acc, "onAt");
+        state.svc.flash = acc.corr;
       }
       state.sheet = null;
-      return render({ keepScroll: true });
+      render({ keepScroll: true });
+      /* Baja (o sube) hasta la card encendida y deja la aureola un momento. */
+      const lit = root.querySelector(".reminder-card-molecule.is-flash");
+      if (lit) {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        lit.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+      }
+      const corr = state.svc.flash;
+      setTimeout(() => {
+        if (state.svc.flash === corr) state.svc.flash = null;
+        root.querySelectorAll(".reminder-card-molecule.is-flash").forEach((c) => c.classList.remove("is-flash"));
+      }, 2400);
+      return;
     }
 
     if (action === "svc-off-confirm") {

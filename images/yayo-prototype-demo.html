@@ -2973,7 +2973,7 @@ body {
 }
 
 .fa-messages {
-  --fa: "\f27a";
+  --fa: "\f4b6";
 }
 
 .fa-grid-2 {
@@ -23228,7 +23228,36 @@ button.carrusel-dot:focus-visible {
   font-weight: 400;
 }
 
+/* Recordatorio recién activado: sube encendido con una aureola morada
+   que late dos veces y se apaga (como la card del Historial). */
+.reminder-card-molecule.is-flash {
+  animation: oky-reminder-flash 2200ms ease-out 1;
+}
+
+@keyframes oky-reminder-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(65, 0, 136, 0), 0 4px 12px rgba(0, 0, 0, 0.17);
+  }
+  15%, 45% {
+    box-shadow: 0 0 0 4px rgba(65, 0, 136, 0.35), 0 0 22px 4px rgba(106, 11, 208, 0.45);
+  }
+  30% {
+    box-shadow: 0 0 0 3px rgba(65, 0, 136, 0.25), 0 0 14px 2px rgba(106, 11, 208, 0.3);
+  }
+  70% {
+    box-shadow: 0 0 0 3px rgba(65, 0, 136, 0.3), 0 0 18px 3px rgba(106, 11, 208, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(65, 0, 136, 0), 0 4px 12px rgba(0, 0, 0, 0.17);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reminder-card-molecule.is-flash {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(65, 0, 136, 0.35), 0 4px 12px rgba(0, 0, 0, 0.17);
+  }
+
   .oky-hist-card.is-flash {
     animation: none;
     box-shadow: 0 0 0 3px var(--primary-base-a18), 0 0 12px rgba(0, 0, 0, 0.1);
@@ -23409,7 +23438,7 @@ button.carrusel-dot:focus-visible {
 /* Iconos que solo existen en Font Awesome Pro. Aquí cargan las caras
    Free, así que sin esto salen como caja. Cada uno cae al Free más
    cercano; en Storybook, con las caras Pro, se dibuja el de verdad. */
-.fa-messages { --fa: "\f27a"; }
+.fa-messages { --fa: "\f086"; } /* comments: dos burbujas, como en Pro */
 
 </style>
 </head>
