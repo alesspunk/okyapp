@@ -924,10 +924,8 @@ function createInitialState(userType) {
        fallaron—, su recibo y lo que movió de OKY Cash. Arranca vacío:
        sin compras, cada pestaña enseña su estado vacío (HIS-42…45). */
     orders: [],
-    /* /apple: el texto legal del vale, los regalos ya enviados y la
-       orden cuyo detalle se mira. */
+    /* /apple: el texto legal del vale y la orden cuyo detalle se mira. */
     legalOpen: false,
-    sentGifts: {},
     detailOrder: null,
     /* Pestaña abierta del Historial, cards desplegadas (por orden y
        sección) y la que se acaba de pagar, para resaltarla al llegar
@@ -2509,14 +2507,7 @@ function screenHome(state) {
           }
           ${
             APPLE_ROUTE
-              ? `<button class="carousel-banner oky-apple-banner" data-action="open-pdp" data-product="apple" type="button">
-                   <span class="oky-apple-banner-copy">
-                     <span class="oky-apple-banner-title">Apple Gift Card</span>
-                     <span class="oky-apple-banner-note">Un regalo para quien tú quieras.</span>
-                   </span>
-                   <img class="oky-apple-banner-art" src="${PRODUCTS.apple.art}" alt="" />
-                 </button>
-                 <div class="carousel-banner"><img src="oky-banner-usa-lossless.webp" alt="Nueva sección de USA para comprar gift cards" /></div>`
+              ? `<div class="carousel-banner"><img fetchpriority="high" loading="eager" decoding="async" src="oky-banner-usa-lossless.webp" alt="Nueva sección de USA para comprar gift cards" /></div>`
               : `<div class="carousel-banner"><img fetchpriority="high" loading="eager" decoding="async" src="oky-banner-spooky-1-lossless.webp" alt="Spooky Deals · 20% 30% 40% OFF" /></div>
           <div class="carousel-banner"><img src="oky-banner-spooky-2-lossless.webp" alt="Spooky Deals · hasta 40% OFF en experiencias" /></div>`
           }
@@ -2753,7 +2744,10 @@ function screenPdp(state) {
         /* En /miscompras todas las gift cards de USA llevan el mismo
            disclaimer bilingüe (MARS › Pages 3.0, PDP-01…36). */
         isAppleCard(product.key)
-          ? `<div><p class="oky-flow-legal" lang="en"><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p></div>`
+          ? `<div class="oky-apple-pdp-legal${state.legalOpen ? " is-open" : ""}" lang="en">
+              <p class="oky-flow-legal" id="oky-apple-legal" lang="en"><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p>
+              ${legalToggle(state.legalOpen)}
+            </div>`
           : (MISCOMPRAS_ROUTE || APPLE_ROUTE) && product.country !== "gua"
           ? `<div><p class="oky-flow-legal"><strong>Disclaimer:</strong> Los gift cards no se expiran y no aceptan devoluciones. Gift cards do not expire and have no returns or exchanges.</p></div>`
           : product.legal
@@ -3856,8 +3850,8 @@ function sendPhotoBar(brand, id = "") {
   `;
 }
 
-/* Pie del vale de Apple en el post checkout: «Mandale foto», que aquí
-   sale solo por WhatsApp (AGC-08), sin la hoja genérica de compartir. */
+/* Pie del vale de Apple en el post checkout: «Mandale foto»
+   abre la hoja de compartir del teléfono (AGC-08). */
 function appleNotifyFoot(id = "") {
   return `
     <div class="oky-flow-cta-bar is-order-voucher">
@@ -7898,6 +7892,11 @@ function withLegalLinks(key, html) {
     .replace('<button class="btn btn-primary prime-card-bottom-paste"', (m) => `${m} data-action="open-redeem"`);
 }
 
+/* «Show more» / «Show less» del legal, en el PDP y en el vale. */
+const legalToggle = (open) =>
+  `<button class="oky-apple-legal-more" data-action="toggle-legal" type="button" aria-expanded="${Boolean(open)}"
+    aria-controls="oky-apple-legal">${open ? "Show less" : "Show more"}</button>`;
+
 /* La parte de abajo del vale de Apple (AGC-10): el enlace y, debajo, los
    dos textos completos. */
 function appleVoucherContent(seed, open = false) {
@@ -7908,53 +7907,43 @@ function appleVoucherContent(seed, open = false) {
     },
     {
       type: "html",
-      /* Cerrado, el vale mide lo que cualquier bottom card (185 px) y el
-         texto se desvanece; «Show more» lo abre completo. */
+      /* El vale mide siempre lo que cualquier bottom card: «Show more»
+         no lo estira, deja leer el texto con scroll en ese mismo alto. */
       html: `<div class="oky-apple-voucher-legal${open ? " is-open" : ""}" lang="en">
-        <div class="oky-apple-voucher-text" id="oky-apple-legal">
+        <div class="oky-apple-voucher-text" id="oky-apple-legal"${open ? ` tabindex="0" role="region" aria-label="Terms &amp; Conditions"` : ""}>
           <p><strong>To Redeem:</strong> ${APPLE_LEGAL.redeem}</p>
           <p><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p>
         </div>
-        <button class="oky-apple-voucher-more" data-action="toggle-legal" type="button" aria-expanded="${open}"
-          aria-controls="oky-apple-legal">${open ? "Show less" : "Show more"}</button>
+        ${legalToggle(open)}
       </div>`,
     },
   ];
 }
 
-/* «Enviar regalo por WhatsApp» (AGC-08): el único canal, y solo al
-   número que escribe quien compra. Una vez enviado, el número queda
-   fijo: no se puede mandar a otro. */
-const giftPhoneOk = (phone) => String(phone).replace(/\D/g, "").length >= 10;
-
+/* La hoja de compartir de iOS (AGC-08), simulada: contactos y apps son la
+   imagen de MARS y solo responden Mama y WhatsApp, que mandan el vale. */
 function giftSheet(state) {
-  const { id, phone, name } = state.sheet;
-  const sent = Boolean(state.sentGifts[id]);
-  const field = (key, label, value, attrs) => `
-      <div class="input-wrapper oky-gift-field">
-        <label class="input-label input-label-dinamic" for="oky-gift-${key}">${label}</label>
-        <input id="oky-gift-${key}" class="input-field input-dinamic" value="${escapeHtml(value)}"
-          data-action="input-gift" data-field="${key}" autocomplete="off" ${attrs} />
-      </div>`;
+  const { id } = state.sheet;
   return `
     <button class="oky-flow-sheet-backdrop" data-action="close-legal" type="button" aria-label="Cerrar"></button>
-    <section class="modal-sheet is-large oky-legal-sheet oky-gift-sheet" role="dialog" aria-modal="true" aria-labelledby="oky-gift-title">
-      <div class="modal-sheet-header">
-        <div class="modal-sheet-header-main">
-          <h2 class="modal-sheet-title is-regular" id="oky-gift-title">Enviar regalo por WhatsApp</h2>
-        </div>
-        <button class="header-icon modal-sheet-close" data-action="close-legal" type="button" aria-label="Cerrar">
-          <span class="fa-icon fa-icon-lg" aria-hidden="true"><i class="fa-solid fa-xmark"></i></span>
+    <section class="oky-ios-share" role="dialog" aria-modal="true" aria-label="Compartir vale">
+      <header class="oky-ios-share-head">
+        <span class="oky-ios-share-thumb"><img src="${PRODUCTS.apple.art}" alt="" /></span>
+        <span class="oky-ios-share-meta">
+          <strong>Vale Canjeable</strong>
+          <span>Documento JPG - 68kb</span>
+        </span>
+        <button class="oky-ios-share-close" data-action="close-legal" type="button" aria-label="Cerrar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
+      </header>
+      <div class="oky-ios-share-apps">
+        <img src="yayo-share-sheet.webp" alt="" />
+        <button class="is-contact" data-action="send-gift" data-id="${id}" type="button" aria-label="Enviar a Mama por WhatsApp"></button>
+        <button class="is-whatsapp" data-action="send-gift" data-id="${id}" type="button" aria-label="Enviar por WhatsApp"></button>
       </div>
-      <div class="modal-sheet-scroll">
-        ${field("phone", "Número de teléfono del destinatario", phone, `type="tel" inputmode="tel" aria-describedby="oky-gift-note"${sent ? " readonly" : ""}`)}
-        <p class="oky-gift-note" id="oky-gift-note">Solo este número recibirá el código</p>
-        ${field("name", "Nombre (opcional)", name, `type="text"${sent ? " readonly" : ""}`)}
-        <button class="btn btn-primary btn-large oky-gift-send" data-action="send-gift" type="button"${giftPhoneOk(phone) ? "" : " disabled"}>
-          Enviar por WhatsApp
-        </button>
-      </div>
+      <div class="oky-ios-share-row" aria-hidden="true">Copy<i class="fa-regular fa-copy"></i></div>
+      <div class="oky-ios-share-row" aria-hidden="true">Add to readinglist<i class="fa-solid fa-glasses"></i></div>
     </section>
   `;
 }
@@ -10238,11 +10227,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     }, 1400);
   }
 
-  /* El número y el nombre salen de quien se eligió en el checkout; ya
-     enviado, de a quién se le mandó. */
   function openGiftSheet(id) {
-    const to = state.sentGifts[id] || recipientOf(state);
-    state.sheet = { type: "gift", id, phone: to.phone, name: to.name };
+    state.sheet = { type: "gift", id };
     render({ keepScroll: true });
   }
 
@@ -11365,6 +11351,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     state.menuOpen = false;
     state.headerCollapsed = false;
     state.payDetail = null;
+    state.legalOpen = false;
     /* Primera llegada al checkout con saldo sin usar: se avisa una vez. */
     if (screen === "checkout" && !state.cashNoticeSeen && state.okyCashBalance > 0 && !state.okyCashEnabled) {
       state.cashNoticeSeen = true;
@@ -11992,7 +11979,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "toggle-legal") {
       state.legalOpen = !state.legalOpen;
       render({ keepScroll: true });
-      root.querySelector(".oky-apple-voucher-more").focus({ preventScroll: true });
+      root.querySelector(".oky-apple-legal-more").focus({ preventScroll: true });
       return;
     }
     if (action === "close-legal") {
@@ -13800,11 +13787,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     }
     if (action === "gift-sheet") return openGiftSheet(el.dataset.id);
     if (action === "send-gift") {
-      const { id, phone, name } = state.sheet;
-      if (!giftPhoneOk(phone)) return;
-      state.sentGifts[id] = { phone, name };
       state.sheet = null;
-      return go("giftreceived", { unit: Number(id.split("#")[1]) || 0 });
+      return go("giftreceived", { unit: Number(el.dataset.id.split("#")[1]) || 0 });
     }
     if (action === "open-gift") {
       state.legalOpen = false;
@@ -13930,12 +13914,6 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
   /* Los enlaces legales son texto con role=button: Enter y espacio los
      abren, y Escape cierra el modal. */
   if (APPLE_ROUTE) {
-    root.addEventListener("input", (event) => {
-      const input = event.target.closest("[data-action='input-gift']");
-      if (!input || !state.sheet || state.sheet.type !== "gift") return;
-      state.sheet[input.dataset.field] = input.value;
-      root.querySelector(".oky-gift-send").disabled = !giftPhoneOk(state.sheet.phone);
-    });
     root.addEventListener("keydown", (event) => {
       const link = event.target.closest && event.target.closest("[data-action='open-legal']");
       if (link && link.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
