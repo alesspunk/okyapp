@@ -28722,9 +28722,8 @@ function createInitialState(userType) {
        fallaron—, su recibo y lo que movió de OKY Cash. Arranca vacío:
        sin compras, cada pestaña enseña su estado vacío (HIS-42…45). */
     orders: [],
-    /* /apple: el texto legal del vale y la orden cuyo detalle se mira. */
+    /* /apple: si el texto legal está abierto. */
     legalOpen: false,
-    detailOrder: null,
     /* Pestaña abierta del Historial, cards desplegadas (por orden y
        sección) y la que se acaba de pagar, para resaltarla al llegar
        desde la poscompra. */
@@ -31648,7 +31647,7 @@ function sendPhotoBar(brand, id = "") {
   `;
 }
 
-/* Pie del vale de Apple en el post checkout: «Mandale foto»
+/* Pie del vale de Apple abierto desde la pila (F08-08): «Mandale foto»
    abre la hoja de compartir del teléfono (AGC-08). */
 function appleNotifyFoot(id = "") {
   return `
@@ -34998,13 +34997,9 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
      "Avísale a tu familiar". */
   const fromOrder = !asPurchase && !!state.params.id && !histOrder;
   const orderMarket = countryOfSection(section);
-  const appleCheckout = isAppleCard(card.key) && !failed && (asPurchase || fromOrder);
-  /* Apple en Mis compras (AGC-07): recibo arriba y el detalle abajo. Y
-     el mismo vale visto por quien lo recibe (AGC-10), sin nada de la app. */
+  /* El vale de Apple visto por quien lo recibe (AGC-10): sin nada de la
+     app de quien compró. */
   const received = isAppleCard(card.key) && Boolean(state.params.received) && !asPurchase;
-  const appleOwned = isAppleCard(card.key) && !failed && !appleCheckout && !received;
-  const appleOrder =
-    appleOwned && svcPurchase ? state.orders.find((o) => o.items.some((x) => x.id === svcPurchase.id)) : null;
 
   const sharedOn = new Date()
     .toLocaleDateString("es-GT", { day: "2-digit", month: "short", year: "numeric" })
@@ -35017,14 +35012,6 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
     ${
       received
         ? giftReceivedHeader()
-        : appleOwned
-        ? titledHeader(WALLET_NAME, {
-            trailingHtml: appleOrder
-              ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" data-order="${appleOrder.num}" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
-              : "",
-          })
-        : appleCheckout
-        ? orderVoucherHeader({ toWallet: asPurchase })
         : asPurchase
         ? purchaseHeader(state)
         : fromOrder
@@ -35039,7 +35026,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
                 (state.params.deck === "v3comp" && marksUsedByHand(card.key)))) ||
             (V3_ROUTE && svcCorr)
             ? titledHeader(title, {
-                trailingHtml: `<button class="oky-flow-header-icon oky-flow-header-share" data-action="send-photo"
+                trailingHtml: `<button class="oky-flow-header-icon oky-flow-header-share" data-action="${isAppleCard(card.key) ? "gift-sheet" : "send-photo"}"
                   data-label="${headerBrand}" data-id="${id}" type="button" aria-label="Compartir el vale">
                   ${SHARE_ICON}
                 </button>`,
@@ -35282,10 +35269,6 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         ? `<div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
-        : appleCheckout
-          ? state.recipient === "Para mí"
-            ? purchaseFoot()
-            : appleNotifyFoot(id)
         : asPurchase && !processing
           ? purchaseFoot()
           : ""
@@ -35297,11 +35280,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
     ${
       received
         ? ""
-        : appleOrder
-        ? `<div class="oky-flow-cta-bar is-order-voucher">
-      <button class="btn btn-outlined btn-large" data-action="svc-pay-detail" data-order="${appleOrder.num}" type="button">Ver detalle de la compra</button>
-    </div>`
-        : failed || appleCheckout || appleOwned ? "" : processing ? processingFoot() : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
+        : failed ? "" : processing ? processingFoot() : fromOrder && isAppleCard(card.key) && state.recipient !== "Para mí" ? appleNotifyFoot(id) : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
     ${received ? "" : navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;
@@ -35309,7 +35288,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
 
 /* Cabecera del vale abierto desde la pila de la poscompra: el toast de
    compra exitosa (Fat Toast de MARS) y la X que devuelve a la pila. */
-function orderVoucherHeader({ failed = false, service = false, processing = false, toWallet = false } = {}) {
+function orderVoucherHeader({ failed = false, service = false, processing = false } = {}) {
   return `
     <header class="oky-flow-header is-order-voucher">
       ${
@@ -35326,8 +35305,8 @@ function orderVoucherHeader({ failed = false, service = false, processing = fals
         <span>${service ? "Pago exitoso" : "Compra exitosa"}</span>
       </div>`
       }
-      <button class="oky-flow-header-icon oky-flow-toast-close" data-action="${toWallet ? "nav:wallet" : "close-order-voucher"}"
-        type="button" aria-label="${toWallet ? `Ir a ${WALLET_NAME}` : "Volver a Tus compras"}">
+      <button class="oky-flow-header-icon oky-flow-toast-close" data-action="close-order-voucher"
+        type="button" aria-label="Volver a Tus compras">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
@@ -36723,7 +36702,7 @@ function payDetailSheet(state) {
       <article class="oky-flow-paydetail-card">
         <div class="oky-flow-paydetail-top">
           <div>
-            ${allOk ? "" : `<p class="oky-flow-paydetail-who">${escapeHtml(who || acc.contact || r.recipient || "")}</p>`}
+            ${allOk && !APPLE_ROUTE ? "" : `<p class="oky-flow-paydetail-who">${escapeHtml(who || acc.contact || r.recipient || "")}</p>`}
             <p class="oky-flow-paydetail-date">${stamp(0)}</p>
           </div>
           <p class="oky-flow-paydetail-amount">${money(paid)}</p>
@@ -37327,7 +37306,7 @@ function scrollClass(state) {
   if (state.screen === "voucher") {
     const p = state.params || {};
     if (p.received) return "";
-    if (p.id || isAppleCard(p.key)) return "has-cta";
+    if (p.id) return "has-cta";
     /* Lo que se marca a mano no lleva «Mándale foto» (comparte arriba). */
     if (V3_ROUTE && p.deck === "v3comp" && !marksUsedByHand(p.key)) return "has-cta";
   }
@@ -37639,7 +37618,7 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
         ${state.tourFlag ? tourFlag() : ""}
         ${state.tourConfetti ? `<div class="oky-flow-burst" data-role="tour-confetti"></div>` : ""}
         ${state.menuOpen ? menuSheet() : ""}
-        ${state.payDetail ? payDetailSheet(state.detailOrder != null ? orderView({ ...state, histOrder: state.detailOrder }) : state) : ""}
+        ${state.payDetail ? payDetailSheet(state) : ""}
         ${state.webview ? webviewSheet(state) : ""}
       </div>
     `;
@@ -41362,10 +41341,6 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "open-webview" || action === "reload-webview" || action === "open-invoice") {
       clearTimeout(webviewTimer);
       /* La factura usa el mismo webview; recargar no cambia de página. */
-      if (action === "open-invoice") {
-        const order = el.dataset.order || (state.payDetail && state.detailOrder);
-        if (order) state.histOrder = Number(order);
-      }
       const kind = action === "open-invoice" ? "invoice" : action === "reload-webview" ? (state.webview || {}).kind : "";
       state.webview = { phase: "loading", fresh: action !== "reload-webview" && !state.webview, kind };
       render({ keepScroll: true });
@@ -41467,7 +41442,6 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       return go(home);
     }
     if (action === "svc-pay-detail") {
-      state.detailOrder = el.dataset.order ? Number(el.dataset.order) : null;
       state.payDetail = { closing: false, fresh: true };
       render({ keepScroll: true });
       state.payDetail.fresh = false;
