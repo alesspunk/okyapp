@@ -85,6 +85,8 @@ export function resolveCardOrganismArgs(args = {}) {
          pasar una lista vacía y un media propio. */
       lines: Array.isArray(args.bottomLines) ? args.bottomLines : undefined,
       media: args.bottomMedia,
+      /* Contenido completo a medida; sin él manda la variante. */
+      content: args.bottomContent,
       showButton: args.bottomShowButton,
       /* Clarita puede ser solo un aviso o el que abre el recorrido de
          la card; quien dibuja la pantalla decide cuál. */

@@ -175,7 +175,7 @@ _flags = {
 # Artifact no admite más de 16.
 CATALOG_ONLY = {"plp-cajita-feliz.webp"}
 
-def build_bundle(modules):
+def build_bundle(modules, asset=lambda name: data_uri(os.path.join(IMAGES, name))):
     chunks = ["var __mods = {};"]
     for name in modules:
         text = load_module(name)
@@ -219,7 +219,7 @@ def build_bundle(modules):
         if not os.path.exists(disk):
             missing.append(name)
             continue
-        uri = data_uri(disk)
+        uri = asset(name)
         bundle = (
             bundle.replace(f'"{name}"', f'"{uri}"')
             .replace(f"'{name}'", f"'{uri}'")
@@ -337,3 +337,19 @@ rec_vercel = os.path.join(ROOT, "prototypes", "recordatorios", "index.html")
 os.makedirs(os.path.dirname(rec_vercel), exist_ok=True)
 open(rec_vercel, "w", encoding="utf-8").write(rec_html)
 print(f"wrote {rec_vercel}  ({len(rec_html)/1024/1024:.1f} MB), {len(rec_names)} images")
+
+# ── 6. Apple Gift Card (InComm) ───────────────────────────
+# El mismo prototipo con la bandera __OKY_APPLE: solo USA y sin OKY Cash
+# ni ofertas. Vive en su propia página (se publica en /apple) y pide las
+# imágenes por URL en vez de llevarlas dentro, para que abra rápido en el
+# teléfono: /images/<archivo> existe en Vercel (rewrite) y en local.
+apple_bundle, apple_names = build_bundle(MODULES, asset=lambda name: f"/images/{name}")
+apple_html = page(
+    apple_bundle,
+    OKY_MOUNT,
+    "Apple Gift Card · OKY — Prototipo",
+).replace("<script>\n", "<script>\nwindow.__OKY_APPLE = true;\n", 1)
+apple_out = os.path.join(ROOT, "prototypes", "apple", "index.html")
+os.makedirs(os.path.dirname(apple_out), exist_ok=True)
+open(apple_out, "w", encoding="utf-8").write(apple_html)
+print(f"wrote {apple_out}  ({len(apple_html)/1024/1024:.1f} MB), {len(apple_names)} images by URL")

@@ -101,6 +101,14 @@
       "destination": "/prototypes/ecardselectos/index.html"
     },
     {
+      "source": "/apple",
+      "destination": "/prototypes/apple/index.html"
+    },
+    {
+      "source": "/prototypes/apple",
+      "destination": "/prototypes/apple/index.html"
+    },
+    {
       "source": "/yayo-prototype-demo.html",
       "destination": "/prototypes/yayo/index.html"
     },

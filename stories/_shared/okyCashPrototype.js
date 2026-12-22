@@ -145,6 +145,9 @@ const TIGO_DEFAULT_AMOUNT = 50;
    el muñeco genérico hasta que se pasara por la agenda. */
 const GUA_RECIPIENT = { name: "Daniel Paz", phone: "+502 6578-8744", initials: "DP" };
 const USA_RECIPIENT = { name: "Para mí", phone: "+1 407 287-8787" };
+/* El destinatario de salida en /apple: la compra va a Para otros sin
+   preguntar. El número es de los reservados para ejemplos (555-01XX). */
+const APPLE_RECIPIENT = { name: "Mamá", phone: "+1 407 555-0142", initials: "MA" };
 
 /* Quién recibe lo sale del carrito, no del país en el que se esté: una
    compra de Guatemala va a un contacto y una de USA es para uno mismo,
@@ -179,10 +182,15 @@ function routeHas(name) {
   return parts.includes(name) || new RegExp(`(^#|[-&])${name}\\b`).test(location.hash.toLowerCase());
 }
 
-const TIMER_ROUTE = routeHas("timer");
-const MISCOMPRAS_ROUTE = !TIMER_ROUTE && routeHas("miscompras");
-/* Lo que es de la variante 3 y no del reloj: los dos apartados. */
-const V3_ROUTE = TIMER_ROUTE || MISCOMPRAS_ROUTE;
+/* /apple: el flujo de la gift card de Apple para InComm, sin nada de
+   OKY Cash ni ofertas. La enciende solo su propia página
+   (prototypes/apple/index.html), no la ruta ni el hash, para que ningún
+   enlace de los otros apartados pueda activarla. */
+const APPLE_ROUTE = typeof window !== "undefined" && window.__OKY_APPLE === true;
+const TIMER_ROUTE = !APPLE_ROUTE && routeHas("timer");
+const MISCOMPRAS_ROUTE = !APPLE_ROUTE && !TIMER_ROUTE && routeHas("miscompras");
+/* Lo que es de la variante 3 y no del reloj: los dos apartados y /apple. */
+const V3_ROUTE = TIMER_ROUTE || MISCOMPRAS_ROUTE || APPLE_ROUTE;
 /* El prefijo del hash al cambiar de país, para no perder el apartado. */
 const ROUTE_PREFIX = TIMER_ROUTE ? "timer" : MISCOMPRAS_ROUTE ? "miscompras" : "";
 
@@ -247,7 +255,7 @@ const TEST_FEATURES = {
      desplaza al OKY Cash. En la versión actual la píldora se ve pero
      tocarla no hace nada. */
   promoCodes: V3_ROUTE,
-  superRibbon: true,
+  superRibbon: !APPLE_ROUTE,
   walletVersions: false,
   foodDiscounts: false,
 };
@@ -301,6 +309,9 @@ Object.entries(BRANDS).forEach(([key, brand]) => {
   PRODUCTS[key].min = 10;
 });
 
+/* El rango de Apple según la presentación para InComm (AGC-03). */
+if (APPLE_ROUTE) Object.assign(PRODUCTS.apple, { min: 10, max: 500 });
+
 /* Claro, la marca de recargas de la home de Guatemala. No da cashback
    —no lleva ribbon ni saving bar en ningún paso—, pero sí se puede
    pagar con el OKY Cash acumulado. Su PDP es la página propia, con
@@ -336,7 +347,12 @@ PRODUCTS.tigo = {
 
 /* Secciones de marcas del Home (Figma "Theme 1", 99135:106016). */
 const HOME_SECTIONS = [
-  { title: "Novedades", keys: ["googleplay", "starbucks", "homedepot", "apple", "macys", "target"] },
+  {
+    title: "Novedades",
+    keys: APPLE_ROUTE
+      ? ["apple", "starbucks", "homedepot", "googleplay", "macys", "target"]
+      : ["googleplay", "starbucks", "homedepot", "apple", "macys", "target"],
+  },
   {
     key: "comida",
     title: "Comida Rápida",
@@ -354,11 +370,13 @@ const USA_FOOD_KEYS = [
 ];
 
 /* Fila de marcas con su chip de cashback, bajo un título con CTA. */
-const GEEKY_DEALS = [
-  { key: "amazon", rate: 7 },
-  { key: "ebay", rate: 7 },
-  { key: "xbox", rate: 7 },
-];
+const GEEKY_DEALS = APPLE_ROUTE
+  ? [{ key: "apple" }, { key: "googleplay" }, { key: "xbox" }]
+  : [
+      { key: "amazon", rate: 7 },
+      { key: "ebay", rate: 7 },
+      { key: "xbox", rate: 7 },
+    ];
 
 /* Accesos por categoría (Molecules/Tiles · Macro/Tile). */
 const HOME_CATEGORIES = [
@@ -429,7 +447,7 @@ const soldOutStamp = () => `<span class="oky-sold-out-stamp" aria-hidden="true">
    Solo Nike y Lyft se mueven con el monto; el resto de las marcas
    trae su propio porcentaje fijo y el tier se arma con él. */
 function getTier(amount, product, promoLive = true) {
-  if (product && product.noCashback) {
+  if (APPLE_ROUTE || (product && product.noCashback)) {
     return { rate: 0, ribbon: "", bar: "" };
   }
   if (product && product.rate) {
@@ -666,6 +684,7 @@ function initialScreen() {
      y también el hash o la query, que es lo que se puede usar dentro de
      un Artifact. El tramo se compara entero: así ninguna carpeta que
      lleve esas letras dentro decide el país por accidente. */
+  if (APPLE_ROUTE) return "home";
   const loc = typeof location === "undefined" ? null : location;
   if (!loc) return "homegua";
 
@@ -682,6 +701,8 @@ function initialScreen() {
 /* Y al cambiar de país el enlace se actualiza, para poder copiarlo tal
    como está en pantalla. */
 function markCountryInUrl(country) {
+  /* /apple es solo USA: su enlace no cambia. */
+  if (APPLE_ROUTE) return;
   if (typeof history === "undefined" || !history.replaceState) return;
   try {
     /* Donde el prototipo vive en su propia ruta, el enlace que queda en
@@ -725,7 +746,10 @@ function createInitialState(userType) {
        al vencer la promo vuelve a los 5 del resto de marcas. */
     amounts: TEST_FEATURES.spookyTimer
       ? PROMO_PRODUCTS.reduce((acc, key) => ({ ...acc, [key]: PROMO_DEFAULT_AMOUNT }), {})
-      : {},
+      : /* En la presentación para InComm todo el recorrido va por $51. */
+        APPLE_ROUTE
+        ? { apple: 51 }
+        : {},
     cart: [],
     cartOpen: false,
     checkoutIndex: 0,
@@ -822,7 +846,7 @@ function createInitialState(userType) {
     cashNoticePick: false,
     /* La primera de la versión de casa. Con "gift" —la de la versión
        de tipos— no había pestaña que marcar al abrir. */
-    walletTab: TEST_FEATURES.walletV3 ? "v3mio" : "gift",
+    walletTab: APPLE_ROUTE ? "v3comp" : TEST_FEATURES.walletV3 ? "v3mio" : "gift",
     openGroups: ["activos"],
     /* Aviso de cambio de marketplace; guarda a dónde se iba. */
     countrySheet: null,
@@ -900,10 +924,15 @@ function createInitialState(userType) {
        fallaron—, su recibo y lo que movió de OKY Cash. Arranca vacío:
        sin compras, cada pestaña enseña su estado vacío (HIS-42…45). */
     orders: [],
+    /* /apple: el texto legal del vale, los regalos ya enviados y la
+       orden cuyo detalle se mira. */
+    legalOpen: false,
+    sentGifts: {},
+    detailOrder: null,
     /* Pestaña abierta del Historial, cards desplegadas (por orden y
        sección) y la que se acaba de pagar, para resaltarla al llegar
        desde la poscompra. */
-    hist: { tab: "cash", open: [], flash: null },
+    hist: { tab: APPLE_ROUTE ? "gift" : "cash", open: [], flash: null },
     /* Orden del Historial cuyo recibo está abierto en el webview: la
        factura lee esa orden y no la última pagada. */
     histOrder: null,
@@ -936,7 +965,7 @@ function createInitialState(userType) {
     promoSettling: false,
     /* El chip "Nuevo" sobre USA es solo aviso: en cuanto se entra una
        vez, no vuelve a aparecer. */
-    usaSeen: false,
+    usaSeen: APPLE_ROUTE,
     recipient: "",
     /* De qué pago salió el destinatario elegido ("usa" | "gua"). */
     recipientMarket: "",
@@ -1597,6 +1626,8 @@ function statusBar() {
    un "$0.00" no invita a nada y ocupa el sitio de lo que sí se puede
    comprar. Vuelve sola en cuanto la primera compra deje algo. */
 function cashStrip(state) {
+  /* /apple: sin tira de saldo ni nada en su lugar. */
+  if (APPLE_ROUTE) return "";
   if (!(state.okyCashBalance > 0)) return "";
   return `
     <button class="oky-flow-cash-strip" data-action="nav:okycash" type="button">
@@ -1641,6 +1672,8 @@ function cashDockText(state, { ahorro = false } = {}) {
 }
 
 function cashDock(state, opts = {}) {
+  /* /apple: sin pastilla flotante. */
+  if (APPLE_ROUTE) return "";
   const text = cashDockText(state, opts);
   if (!text) return "";
   /* Nace escondida en las pantallas que la revelan al scrollear: si
@@ -1717,13 +1750,17 @@ function productHeader(state, { backAction = "back", title = "", small = false, 
 /* Navbar: fija abajo en todas las pantallas. Solo Home y el coin
    de OKY Cash navegan; el resto queda atenuado. */
 function navbar(active, state = {}) {
+  /* /apple: donde iba la moneda van las bolsas de Mis compras. */
+  if (APPLE_ROUTE && state.screen === "wallet") active = "miscompras";
   const item = (key, label, icon, action) => `
     <div class="nav-item ${key === active ? "active" : ""} ${action ? "" : "is-dim"}"
       ${action ? `data-action="${action}" role="button" tabindex="0"` : ""}>
       ${
         /* El item activo va en Solid y el resto en Light; OKY Cash es
            siempre la moneda, que es una imagen. */
-        key === "okycash"
+        key === "miscompras"
+          ? `<span class="oky-flow-coin-3d"><img class="oky-flow-coin" src="${WALLET_ICON}" alt="" /></span>`
+          : key === "okycash"
           ? `<span class="oky-flow-coin-3d is-lottie">
               <img class="oky-flow-coin" src="oky-cash-coin.png" alt="" />
               ${
@@ -1753,7 +1790,7 @@ function navbar(active, state = {}) {
       <div class="bottom-nav">
         ${item("home", "Home", "house", "nav:country-home")}
         ${item("notif", "Notificaciones", "bell", null)}
-        ${item("okycash", "OKY Cash", null, "nav:okycash")}
+        ${APPLE_ROUTE ? item("miscompras", "Mis compras", null, "nav:wallet") : item("okycash", "OKY Cash", null, "nav:okycash")}
         ${item("ayuda", "Ayuda", "messages", null)}
         ${item("menu", "Menú", "bars", "open-menu")}
       </div>
@@ -1818,7 +1855,9 @@ function menuSheet() {
         </span>
       </header>
       <div class="oky-flow-menu-list">
-        ${MENU_ITEMS.map(row).join("")}
+        ${/* /apple: ni OKY Cash ni Recordatorios, que es de los pagos de
+             servicios de Guatemala. */ ""}
+        ${MENU_ITEMS.filter((it) => !APPLE_ROUTE || !["nav:okycash", "menu:reminders"].includes(it.action)).map(row).join("")}
       </div>
     </div>
   `;
@@ -1918,7 +1957,14 @@ const VOUCHER_TOURS = {
   ],
 };
 
-const TOUR_DECKS = { home: TOUR_STEPS, ...VOUCHER_TOURS };
+/* La guía de canje de Apple (AGC-11 y AGC-12 de la presentación para
+   InComm): sin flecha, con el texto encima de lo que señala. */
+const APPLE_TOUR = [
+  { target: ".middle-card-molecule .middle-card-footer", label: "Mira cómo funciona", above: true, center: true },
+  { target: ".prime-card-bottom-line.is-action", label: "Presiona aquí", above: true },
+];
+
+const TOUR_DECKS = { home: TOUR_STEPS, ...VOUCHER_TOURS, apple: APPLE_TOUR };
 
 function tourStepsOf(state) {
   return TOUR_DECKS[state.tourDeck] || TOUR_STEPS;
@@ -2002,7 +2048,7 @@ function tourOverlay(state) {
      una copia— y encima solo van la flecha y la línea. Se toca donde
      sea para pasar. */
   return `
-    <div class="oky-flow-tour" data-action="tour-next" role="dialog" aria-modal="true" aria-label="${step.title ? `${step.title}: ` : ""}${step.label}">
+    <div class="oky-flow-tour${step.above ? " is-guide" : ""}${step.center ? " is-centered" : ""}" data-action="tour-next" role="dialog" aria-modal="true" aria-label="${step.title ? `${step.title}: ` : ""}${step.label}">
       <span class="oky-flow-tour-hole" aria-hidden="true"></span>
       <div class="oky-flow-tour-call">
         <i class="fa-solid fa-arrow-up oky-flow-tour-arrow" aria-hidden="true"></i>
@@ -2383,7 +2429,7 @@ function screenHome(state) {
           <div class="tactic-logo-wrap tactic-logo-wrap-left">
             <img class="tactic-logo" src="${product.art}" alt="${product.label}" />
           </div>
-          <div class="tactic-discount-wrap tactic-discount-wrap-left">
+          ${APPLE_ROUTE ? "" : `<div class="tactic-discount-wrap tactic-discount-wrap-left">
             ${/* Al arrancar la promo, el ribbon viejo se queda encima un
                  instante y se disuelve: así se ve el aqua del 5% dar
                  paso al mostaza del 20%, en vez de cambiar de golpe. */ ""}
@@ -2403,7 +2449,7 @@ function screenHome(state) {
             }>
               <span class="discount-ribbon-text token-price-percent">Gana ${rate}%</span>
             </div>
-          </div>
+          </div>`}
         </div>
         <div class="tactic-brand-row">
           <p class="token-brand tactic-brand">${product.label}</p>
@@ -2447,7 +2493,7 @@ function screenHome(state) {
   };
 
   return `
-    <div class="oky-flow-home">
+    <div class="oky-flow-home${APPLE_ROUTE ? " is-plain" : ""}">
       ${homeHeader(state, state.headerCollapsed ? "State 3" : "State 1")}
 
       <div class="oky-flow-theme-band">
@@ -2461,15 +2507,26 @@ function screenHome(state) {
                  </button>`
               : ""
           }
-          <div class="carousel-banner"><img fetchpriority="high" loading="eager" decoding="async" src="oky-banner-spooky-1-lossless.webp" alt="Spooky Deals · 20% 30% 40% OFF" /></div>
-          <div class="carousel-banner"><img src="oky-banner-spooky-2-lossless.webp" alt="Spooky Deals · hasta 40% OFF en experiencias" /></div>
+          ${
+            APPLE_ROUTE
+              ? `<button class="carousel-banner oky-apple-banner" data-action="open-pdp" data-product="apple" type="button">
+                   <span class="oky-apple-banner-copy">
+                     <span class="oky-apple-banner-title">Apple Gift Card</span>
+                     <span class="oky-apple-banner-note">Un regalo para quien tú quieras.</span>
+                   </span>
+                   <img class="oky-apple-banner-art" src="${PRODUCTS.apple.art}" alt="" />
+                 </button>
+                 <div class="carousel-banner"><img src="oky-banner-usa-lossless.webp" alt="Nueva sección de USA para comprar gift cards" /></div>`
+              : `<div class="carousel-banner"><img fetchpriority="high" loading="eager" decoding="async" src="oky-banner-spooky-1-lossless.webp" alt="Spooky Deals · 20% 30% 40% OFF" /></div>
+          <div class="carousel-banner"><img src="oky-banner-spooky-2-lossless.webp" alt="Spooky Deals · hasta 40% OFF en experiencias" /></div>`
+          }
         </div>
       </div>
 
     <div class="oky-flow-section">
       <section class="tactic-strip">
         <header class="tactic-strip-header">
-          <h3 class="token-h6 tactic-strip-title">🎃 Spooky Deals</h3>
+          <h3 class="token-h6 tactic-strip-title">${APPLE_ROUTE ? "🎁 Marcas destacadas" : "🎃 Spooky Deals"}</h3>
           ${promoRibbon(state)}
         </header>
 
@@ -2501,7 +2558,7 @@ function screenHome(state) {
       <section class="promo-strip-organism oky-flow-deals">
         <div class="promo-strip-heading-wrap oky-flow-deals-head">
           <h3 class="token-h6 promo-strip-heading">
-            <i class="fa-solid fa-bolt" aria-hidden="true"></i>Geeky Deals
+            ${APPLE_ROUTE ? `Tienda en línea` : `<i class="fa-solid fa-bolt" aria-hidden="true"></i>Geeky Deals`}
           </h3>
           <span class="btn btn-outlined btn-small">Ver más</span>
         </div>
@@ -2514,11 +2571,11 @@ function screenHome(state) {
       <section class="homecard-organism homecard-organism-photo oky-flow-apparel">
         <header class="homecard-header">
           <h3 class="token-h6 homecard-title">Deportes</h3>
-          <div class="discount-ribbon discount-ribbon-wrap is-tier-base oky-flow-apparel-ribbon">
+          ${APPLE_ROUTE ? "" : `<div class="discount-ribbon discount-ribbon-wrap is-tier-base oky-flow-apparel-ribbon">
             <span class="discount-ribbon-text token-price-percent">Gana hasta ${Math.max(
               ...STYLE_CARDS.map((c) => BRANDS[c.key].rate),
             )}%</span>
-          </div>
+          </div>`}
         </header>
 
         <div class="homecard-content homecard-content-photo">
@@ -2600,7 +2657,7 @@ function screenHome(state) {
       ).join("")}
 
       <p class="oky-flow-legal">
-        The merchants represented are not sponsors of the rewards or otherwise affiliated with
+        The merchants represented are not sponsors${APPLE_ROUTE ? "" : " of the rewards"} or otherwise affiliated with
         Merkado Services LLC. The logos and other identifying marks attached are trademarks of and
         owned by each represented company and/or its affiliates. Please visit each company's
         website for additional terms and conditions.
@@ -2644,7 +2701,7 @@ function screenPdp(state) {
           </div>
         </section>
       </div>
-      <div><p class="oky-flow-brand-online">Online</p></div>
+      <div><p class="oky-flow-brand-online">${brandChannels(product)}</p></div>
 
       <div>
         <section class="middle-card-shell is-pdp${limitReached ? " is-limit-reached" : ""}" aria-label="${product.cardTitle}">
@@ -2660,18 +2717,22 @@ function screenPdp(state) {
                   </div>
                 </div>
               </div>
-              <div class="middle-card-footer">
-                <span class="middle-card-footer-start">Terms &amp; Conditions</span>
-                <span class="middle-card-footer-end">Redemption instructions</span>
+              <div class="middle-card-footer${isAppleCard(product.key) ? " is-single" : ""}">
+                ${
+                  isAppleCard(product.key)
+                    ? `<span class="middle-card-footer-single"${legalAttrs("terms", product.key)}>Terms &amp; Conditions</span>`
+                    : `<span class="middle-card-footer-start">Terms &amp; Conditions</span>
+                <span class="middle-card-footer-end">Redemption instructions</span>`
+                }
               </div>
             </div>
-            <div class="oky-flow-ribbon-slot">
+            ${APPLE_ROUTE ? "" : `<div class="oky-flow-ribbon-slot">
               <div class="discount-ribbon discount-ribbon-wrap ${limitReached ? "is-tier-base" : tier.ribbon}">
                 <span class="discount-ribbon-text token-price-percent">${
                   limitReached ? "Ya usada" : `Gana ${Math.round(tier.rate * 100)}%`
                 }</span>
               </div>
-            </div>
+            </div>`}
           </article>
         </section>
       </div>
@@ -2691,7 +2752,9 @@ function screenPdp(state) {
       ${
         /* En /miscompras todas las gift cards de USA llevan el mismo
            disclaimer bilingüe (MARS › Pages 3.0, PDP-01…36). */
-        MISCOMPRAS_ROUTE && product.country !== "gua"
+        isAppleCard(product.key)
+          ? `<div><p class="oky-flow-legal" lang="en"><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p></div>`
+          : (MISCOMPRAS_ROUTE || APPLE_ROUTE) && product.country !== "gua"
           ? `<div><p class="oky-flow-legal"><strong>Disclaimer:</strong> Los gift cards no se expiran y no aceptan devoluciones. Gift cards do not expire and have no returns or exchanges.</p></div>`
           : product.legal
           ? `<div><p class="oky-flow-legal"><strong>Disponibilidad limitada</strong> Las Gift Cards con descuento especial estarán disponibles por tiempo limitado o hasta que se agote el inventario.</p></div>`
@@ -2699,7 +2762,7 @@ function screenPdp(state) {
       }
     </div>
 
-    <div class="oky-flow-dock">
+    <div class="oky-flow-dock${APPLE_ROUTE ? " is-no-bar" : ""}">
       <div class="summary-box summary-box-compact">
         <div class="summary-card">
           <div class="summary-card-body">
@@ -2715,7 +2778,7 @@ function screenPdp(state) {
                 : cartItem && !changed
                 ? `<button class="btn btn-primary summary-btn" data-action="open-cart" type="button">Ver carrito</button>`
                 : `<button class="btn btn-primary summary-btn" data-action="add-to-cart" data-product="${product.key}"
-                     type="button" ${amount > 0 ? "" : "disabled"}>
+                     type="button" ${amountOk(product, amount) ? "" : "disabled"}>
                      ${changed ? "" : `<i class="fa-solid fa-plus" aria-hidden="true"></i>`}${changed ? "Actualizar" : "Agregar"}
                    </button>`
             }
@@ -2725,7 +2788,9 @@ function screenPdp(state) {
     </div>
 
     ${
-      limitReached
+      APPLE_ROUTE
+        ? ""
+        : limitReached
         ? savingBar(0, { bar: "is-tier-promo" }, () =>
             `Ya enviaste <strong>${CAMPAIGN_USER_LIMIT} de ${CAMPAIGN_USER_LIMIT}</strong> en <strong>${CAMPAIGN_DEMO_NAME}</strong>`, { info: true })
         : fewLeft
@@ -2881,7 +2946,9 @@ function cartDrawer(state) {
                   ${
                     state.country === "gua"
                       ? "Agrega un OKY Vale y empieza a ahorrar en tus marcas favoritas."
-                      : "Agrega una Gift Card y empieza a ganar OKY Cash en cada compra."
+                      : APPLE_ROUTE
+                        ? "Agrega una Gift Card para ti o para quien tú quieras."
+                        : "Agrega una Gift Card y empieza a ganar OKY Cash en cada compra."
                   }
                 </p>
                 <button class="btn btn-primary btn-large" data-action="nav:country-home" type="button">
@@ -3009,7 +3076,9 @@ function screenCheckout(state) {
       ? SVC_NOUN[item.productKey] || "Electricidad"
       : product.wallet
         ? product.cardTitle
-        : "Gift Card";
+        : APPLE_ROUTE
+          ? product.cardTitle
+          : "Gift Card";
     return `
     <section class="middle-card-shell is-checkout">
       <article class="middle-card-molecule is-egift">
@@ -3036,7 +3105,7 @@ function screenCheckout(state) {
             </div>
           </div>
           <div class="middle-card-footer">
-            <span class="middle-card-footer-start">¿Qué debo saber?</span>
+            <span class="middle-card-footer-start"${legalAttrs("know", product.key)}>¿Qué debo saber?</span>
             <span class="middle-card-footer-end" aria-hidden="true"></span>
           </div>
         </div>
@@ -3090,8 +3159,10 @@ function screenCheckout(state) {
         })()
       }
 
+      ${APPLE_ROUTE ? `<div><p class="oky-flow-brand-online">${brandChannels(PRODUCTS[state.cart[active].productKey])}</p></div>` : ""}
+
       <div class="checkout-brand-carrousel-shell">
-        <section class="brand-carrousel-organism checkout-brand-carrousel" aria-label="Vales">
+        <section class="brand-carrousel-organism checkout-brand-carrousel" aria-label="${APPLE_ROUTE ? "Gift cards" : "Vales"}">
           <div class="brand-carrousel-track">
             <div class="brand-carrousel-side brand-carrousel-side-left">
               ${state.cart.length > 1 ? giftCard(state.cart[wrap(active - 1, state.cart.length)]) : ""}
@@ -3355,7 +3426,7 @@ function screenMethods(state) {
     ${titledHeader(timer ? "Mi billetera" : "Métodos de pago")}
     ${/* La pestaña de OKY Cash se mira aquí mismo, sin salir de la
          compra: así el botón de pagar no se pierde. */ ""}
-    ${timer ? cashSoloSeg(state, state.methodsTab === "cash" ? "cash" : "methods") : ""}
+    ${timer && !APPLE_ROUTE ? cashSoloSeg(state, state.methodsTab === "cash" ? "cash" : "methods") : ""}
     ${timer && state.methodsTab === "cash" ? okyCashActivity(state) : cashSoloMethods(state, { charge: timer ? due : 0 })}
     ${/* Sin tarjetas y con algo que cobrar, el botón del vacío ya agrega
          y paga: un «Ir a pagar» apagado abajo solo confundía. */ ""}
@@ -3779,6 +3850,18 @@ function sendPhotoBar(brand, id = "") {
   return `
     <div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="send-photo" data-label="${brand}" data-id="${id}" type="button">
+        <i class="fa-solid fa-camera" aria-hidden="true"></i> Mandale foto
+      </button>
+    </div>
+  `;
+}
+
+/* Pie del vale de Apple en el post checkout: «Mandale foto», que aquí
+   sale solo por WhatsApp (AGC-08), sin la hoja genérica de compartir. */
+function appleNotifyFoot(id = "") {
+  return `
+    <div class="oky-flow-cta-bar is-order-voucher">
+      <button class="btn btn-outlined btn-large" data-action="gift-sheet" data-id="${id}" type="button">
         <i class="fa-solid fa-camera" aria-hidden="true"></i> Mandale foto
       </button>
     </div>
@@ -4747,7 +4830,7 @@ function walletEntryTab(state) {
     if (last && ["success", "cashwin", "purchases"].includes(state.screen)) return last.forSelf === false ? "v3comp" : "v3mio";
     return (
       WALLET_SECTIONS_V3.find((t) => walletGroupUnits(state, t, V3_GROUP[t], { filtered: false }).some((v) => v.isNew)) ||
-      "v3mio"
+      (APPLE_ROUTE ? "v3comp" : "v3mio")
     );
   }
   return (
@@ -4861,7 +4944,9 @@ const WALLET_EMPTY = {
   v3mio: {
     art: "wallet-tab-giftcards.png",
     title: "Aún no tienes compras para ti",
-    note: "Las gift cards y los OKY Vales que compres para ti se guardan aquí, listos para usar.",
+    note: APPLE_ROUTE
+      ? "Las gift cards que compres para ti se guardan aquí, listas para usar."
+      : "Las gift cards y los OKY Vales que compres para ti se guardan aquí, listos para usar.",
     cta: "Explorar gift cards de USA",
     action: "nav:home",
     cash: "Gana saldo con cada gift card",
@@ -4869,11 +4954,13 @@ const WALLET_EMPTY = {
   v3comp: {
     /* El OKY Vale en 3D de la pestaña de vales de Mi wallet: lo que se
        compra para otros son, sobre todo, vales. */
-    art: "wallet-tab-vales.png",
+    art: APPLE_ROUTE ? "wallet-tab-giftcards.png" : "wallet-tab-vales.png",
     title: "Aún no has comprado para otros",
-    note: "Lo que compres para alguien de tu agenda —gift cards, OKY Vales o servicios— se guarda aquí.",
-    cta: "Explorar OKY Vales",
-    action: "nav:homegua",
+    note: APPLE_ROUTE
+      ? "Las gift cards que compres para alguien de tu agenda se guardan aquí."
+      : "Lo que compres para alguien de tu agenda —gift cards, OKY Vales o servicios— se guarda aquí.",
+    cta: APPLE_ROUTE ? "Explorar gift cards de USA" : "Explorar OKY Vales",
+    action: APPLE_ROUTE ? "nav:home" : "nav:homegua",
     cash: "Úsalo para pagar tus vales",
   },
   servicios: {
@@ -5592,7 +5679,8 @@ function okyCashActivity(state, { historial = false } = {}) {
    (tabla 9124:101141). Al pie, el reembolso, el OKY Cash ganado o el
    código promocional. */
 
-const HIST_TABS = WALLET_TABS;
+/* /apple solo vende gift cards de USA: una sola lista, sin pestañas. */
+const HIST_TABS = APPLE_ROUTE ? WALLET_TABS.filter((t) => t.key === "gift") : WALLET_TABS;
 
 /* El vacío de cada pestaña (HIS-42…45): mismo «Wallet / Estado vacío»
    de Mis compras, con su copy y su botón. */
@@ -5903,7 +5991,7 @@ function histOrders(state, tab) {
    card de esa orden, para resaltarla. Las cards abren siempre cerradas. */
 function histEntryOf(state) {
   const last = state.orders[0];
-  if (!last) return { tab: "cash", card: null };
+  if (!last) return { tab: HIST_TABS[0].key, card: null };
   const tab = histSectionOf(last.items[0]);
   return { tab, card: `${last.num}:${tab}` };
 }
@@ -5917,11 +6005,11 @@ function histFind(state, ref) {
 }
 
 function screenHistorial(state) {
-  const tab = HIST_TABS.some((t) => t.key === state.hist.tab) ? state.hist.tab : "cash";
+  const tab = HIST_TABS.some((t) => t.key === state.hist.tab) ? state.hist.tab : HIST_TABS[0].key;
   return `
     ${statusBar()}
     ${titledHeader("Historial")}
-    <section class="plateu-molecule is-static is-default oky-flow-wallet-nav oky-hist-tabs" role="tablist" aria-label="Tipo de movimiento">
+    ${HIST_TABS.length < 2 ? "" : `<section class="plateu-molecule is-static is-default oky-flow-wallet-nav oky-hist-tabs" role="tablist" aria-label="Tipo de movimiento">
       <div class="plateu-track is-static">
         ${HIST_TABS.map(
           (t) => `
@@ -5933,7 +6021,7 @@ function screenHistorial(state) {
         `,
         ).join("")}
       </div>
-    </section>
+    </section>`}
     ${tab === "cash" ? okyCashActivity(state, { historial: true }) : histOrders(state, tab)}
     ${navbar("", state)}
   `;
@@ -6156,13 +6244,13 @@ function cashSoloMethods(state, { charge = 0 } = {}) {
 }
 
 function screenCashSolo(state) {
-  const methods = state.cashSoloTab === "methods";
+  const methods = APPLE_ROUTE || state.cashSoloTab === "methods";
   return `
     ${statusBar()}
     ${/* Un solo título para las dos mitades: la pantalla es la
          billetera; el selector dice cuál de las dos se está mirando. */ ""}
     ${titledHeader("Mi billetera", { trailingHtml: HIST_HEADER_BTN })}
-    ${cashSoloSeg(state)}
+    ${APPLE_ROUTE ? "" : cashSoloSeg(state)}
     ${methods ? cashSoloMethods(state) : okyCashActivity(state)}
     ${navbar("okycash", state)}
   `;
@@ -6301,7 +6389,9 @@ const SEARCH_CATALOG = {
 };
 
 const SEARCH_NEWS = {
-  usa: ["target", "gap", "amazon", "starbucks", "nike", "apple"],
+  usa: APPLE_ROUTE
+    ? ["apple", "target", "gap", "amazon", "starbucks", "nike"]
+    : ["target", "gap", "amazon", "starbucks", "nike", "apple"],
   gua: ["claro", "mcdonalds", "gua-pollocampero", "gua-pollogranjero", "gua-burgerking", "gua-claro", "gua-cemaco"],
 };
 
@@ -7116,6 +7206,13 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
      "Avísale a tu familiar". */
   const fromOrder = !asPurchase && !!state.params.id && !histOrder;
   const orderMarket = countryOfSection(section);
+  const appleCheckout = isAppleCard(card.key) && !failed && (asPurchase || fromOrder);
+  /* Apple en Mis compras (AGC-07): recibo arriba y el detalle abajo. Y
+     el mismo vale visto por quien lo recibe (AGC-10), sin nada de la app. */
+  const received = isAppleCard(card.key) && Boolean(state.params.received) && !asPurchase;
+  const appleOwned = isAppleCard(card.key) && !failed && !appleCheckout && !received;
+  const appleOrder =
+    appleOwned && svcPurchase ? state.orders.find((o) => o.items.some((x) => x.id === svcPurchase.id)) : null;
 
   const sharedOn = new Date()
     .toLocaleDateString("es-GT", { day: "2-digit", month: "short", year: "numeric" })
@@ -7126,7 +7223,17 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
   return `
     ${statusBar()}
     ${
-      asPurchase
+      received
+        ? giftReceivedHeader()
+        : appleOwned
+        ? titledHeader(WALLET_NAME, {
+            trailingHtml: appleOrder
+              ? `<button class="oky-flow-header-icon oky-flow-purchase-invoice" data-action="open-invoice" data-order="${appleOrder.num}" type="button" aria-label="Ver recibo">${RECEIPT_SVG}</button>`
+              : "",
+          })
+        : appleCheckout
+        ? orderVoucherHeader({ toWallet: asPurchase })
+        : asPurchase
         ? purchaseHeader(state)
         : fromOrder
           ? orderVoucherHeader({ failed, service: !!svcCorr, processing })
@@ -7149,7 +7256,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
     }
     <div class="oky-flow-section is-voucher${asPurchase ? " is-purchase" : ""}${failed ? " is-failed" : ""}${processing ? " is-processing" : ""}">
       <div class="oky-flow-card-carousel${processing ? " is-processing-card" : ""}${failed ? " is-failed-card" : archived ? " is-redeemed is-archived" : shared ? " is-redeemed" : ""}">
-      ${renderCardOrganism({
+      ${withLegalLinks(card.key, renderCardOrganism({
         /* Un vale de producto no es una gift card y el sistema ya
            tiene su anatomía (82513:86915): arriba el logo de la marca
            con "Qué incluye", en medio el producto —su nombre y su
@@ -7182,13 +7289,14 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
               topVariantPath: "Molecule/Top Card/Gift Card",
               topFlagCode: countryOfVoucher(card.key, sectionOfVoucher(card.key)),
               topBrandLabel: card.label,
+              ...(isAppleCard(card.key) ? { topShowBrandLabel: false } : {}),
               topHeroImage: card.art,
               topHeroAlt: card.label,
-              topFooterLeftLabel: "Terms & conditions",
+              topFooterLeftLabel: isAppleCard(card.key) ? brandChannels(card) : "Terms & conditions",
               /* El brand disclaimer es de la gift card de marca
                  estadounidense; el vale de Latinoamérica lleva un solo
                  enlace arriba y va centrado. */
-              topFooterRightLabel: section0 === "gift" ? "Brand disclaimer" : "",
+              topFooterRightLabel: section0 === "gift" && !isAppleCard(card.key) ? "Brand disclaimer" : "",
               middleCardPath: "Molecule/Middle Card/Amount",
               /* Yayo se llama como en su PDP: "OKY Vale Recargable". */
               /* Un pago de servicio se titula con su cuenta («Luz de
@@ -7197,7 +7305,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
               middleTitle:
                 isSvcKey(card.key)
                   ? escapeHtml((state.svc.accounts[svcCorr] || {}).alias || card.cardTitle)
-                  : card.telco
+                  : card.telco || isAppleCard(card.key)
                   ? card.cardTitle
                   : kind,
               /* Y el pie del medio dice lo que toca en cada uno: la gift
@@ -7209,7 +7317,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
               bottomClaritaAction: "card-tour",
               bottomClaritaDeck: voucherDeck,
               ...(section0 === "gift"
-                ? { middleSingleLabel: "Redemption instructions" }
+                ? { middleSingleLabel: isAppleCard(card.key) ? "Redemption Instructions" : "Redemption instructions" }
                 : section0 === "servicios"
                   ? { middleSingleLabel: svcCorr ? `#${svcCorr}` : `#${digitsOf(`${bottomSeed}-orden`, 12)}` }
                   : {}),
@@ -7287,10 +7395,13 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
                   svg: boughtSeal(),
                   alt: "Comprado",
                 },
+                ...(isAppleCard(card.key)
+                  ? { bottomVariantPath: "Molecule/Bottom Card/Gift Card USA", bottomContent: appleVoucherContent(bottomSeed, state.legalOpen) }
+                  : {}),
               }),
-      })}
+      }))}
       ${
-        many
+        many && !received
           ? `
         <button class="oky-flow-carousel-nav is-prev" data-action="voucher-prev" type="button" aria-label="Vale anterior">
           <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
@@ -7314,7 +7425,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         /* Variante 3: en la poscompra no hay interruptores —el vale se
            acaba de comprar— y en Mis compras queda uno solo, centrado:
            "Marcar como usado". Compartir sale de esta versión. */
-        fromOrder
+        fromOrder || received
           ? ""
           : V3_ROUTE
           ? asPurchase ||
@@ -7379,6 +7490,10 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
         ? `<div class="oky-flow-cta-bar is-order-voucher">
       <button class="btn btn-outlined btn-large" data-action="svc-what" type="button">¿Qué pasó?</button>
     </div>`
+        : appleCheckout
+          ? state.recipient === "Para mí"
+            ? purchaseFoot()
+            : appleNotifyFoot(id)
         : asPurchase && !processing
           ? purchaseFoot()
           : ""
@@ -7387,15 +7502,22 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
          «Ayuda» (HIS-33), en la poscompra de Tigo solo, abierto desde la
          pila, Mis compras o el Historial. Igual que el fallido, que deja
          solo «¿Qué pasó?»: el detalle se abre desde el ícono de arriba. */ ""}
-    ${failed ? "" : processing ? processingFoot() : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
-    ${navbar("", state)}
+    ${
+      received
+        ? ""
+        : appleOrder
+        ? `<div class="oky-flow-cta-bar is-order-voucher">
+      <button class="btn btn-outlined btn-large" data-action="svc-pay-detail" data-order="${appleOrder.num}" type="button">Ver detalle de la compra</button>
+    </div>`
+        : failed || appleCheckout || appleOwned ? "" : processing ? processingFoot() : fromOrder ? orderVoucherFoot(orderMarket, headerBrand, id) : processing || asPurchase || svcCorr || !V3_ROUTE || state.params.deck !== "v3comp" || marksUsedByHand(card.key) ? "" : sendPhotoBar(headerBrand, id)}
+    ${received ? "" : navbar("", state)}
     ${asPurchase ? purchaseOverlays(state, { celebrate, cashWin }) : ""}
   `;
 }
 
 /* Cabecera del vale abierto desde la pila de la poscompra: el toast de
    compra exitosa (Fat Toast de MARS) y la X que devuelve a la pila. */
-function orderVoucherHeader({ failed = false, service = false, processing = false } = {}) {
+function orderVoucherHeader({ failed = false, service = false, processing = false, toWallet = false } = {}) {
   return `
     <header class="oky-flow-header is-order-voucher">
       ${
@@ -7412,8 +7534,8 @@ function orderVoucherHeader({ failed = false, service = false, processing = fals
         <span>${service ? "Pago exitoso" : "Compra exitosa"}</span>
       </div>`
       }
-      <button class="oky-flow-header-icon oky-flow-toast-close" data-action="close-order-voucher"
-        type="button" aria-label="Volver a Tus compras">
+      <button class="oky-flow-header-icon oky-flow-toast-close" data-action="${toWallet ? "nav:wallet" : "close-order-voucher"}"
+        type="button" aria-label="${toWallet ? `Ir a ${WALLET_NAME}` : "Volver a Tus compras"}">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
@@ -7740,6 +7862,166 @@ function confirmSheet(state) {
   `;
 }
 
+/* ── Legales de Apple en /apple ───────────────────────────
+   Los dos textos van tal cual los trae la presentación para InComm
+   («OKY Channel UX - Apple», AGC-03, AGC-04 y AGC-10). Son legales: no se
+   traducen, no se resumen y no se retocan. La hoja es el «Large Modal» de
+   MARS (6434:33193). Las otras marcas no tienen texto en la presentación,
+   así que sus rótulos se quedan sin abrir nada, como en /miscompras. */
+const APPLE_LEGAL = {
+  terms:
+    "Beware of gift card scams. Do not share your code. Valid only for U.S. transactions in Apple properties. For assistance, visit support.apple.com/giftcard or call <span style='white-space:nowrap'>1-800-275-2273</span>. Not redeemable at Apple resellers or for cash, and no resale, refunds, or exchanges, except as required by law. Apple is not responsible for unauthorized use. Terms apply; see apple.com/us/go/legal/gc. Issued by Apple Value Services, LLC (AVS). © 2025 Apple Inc. All rights reserved.",
+  redeem: "Go to apple.com/redeem to add to your Apple Account. Use your balance for online and Apple Store purchases.",
+};
+/* «Abrir URL» lleva el código de 16 dígitos en el propio enlace (AGC-10). */
+const APPLE_REDEEM_URL = "https://www.appstore.com/redeem/";
+
+const isAppleCard = (key) => APPLE_ROUTE && key === "apple";
+
+/* En /apple no se agrega nada por debajo del mínimo que dice el campo. */
+const amountOk = (product, amount) => (APPLE_ROUTE ? amount >= product.min : amount > 0);
+
+function brandChannels(product) {
+  return isAppleCard(product.key) ? "In Store, Online" : "Online";
+}
+
+function legalAttrs(doc, key) {
+  return isAppleCard(key) ? ` data-action="open-legal" data-doc="${doc}" data-product="${key}" role="button" tabindex="0"` : "";
+}
+
+/* El rótulo del vale lo dibuja el organismo Card, que lo deja como
+   texto: aquí se vuelve botón. */
+function withLegalLinks(key, html) {
+  if (!isAppleCard(key)) return html;
+  return html
+    .replace('<span class="middle-card-footer-single', `<span${legalAttrs("redemption", key)} class="middle-card-footer-single`)
+    .replace('<button class="btn btn-primary prime-card-bottom-paste"', (m) => `${m} data-action="open-redeem"`);
+}
+
+/* La parte de abajo del vale de Apple (AGC-10): el enlace y, debajo, los
+   dos textos completos. */
+function appleVoucherContent(seed, open = false) {
+  return [
+    {
+      type: "action",
+      action: { label: "Enlace", value: `${APPLE_REDEEM_URL}${digitsOf(seed, 16)}`, copyable: true, buttonLabel: "Abrir URL" },
+    },
+    {
+      type: "html",
+      /* Cerrado, el vale mide lo que cualquier bottom card (185 px) y el
+         texto se desvanece; «Show more» lo abre completo. */
+      html: `<div class="oky-apple-voucher-legal${open ? " is-open" : ""}" lang="en">
+        <div class="oky-apple-voucher-text" id="oky-apple-legal">
+          <p><strong>To Redeem:</strong> ${APPLE_LEGAL.redeem}</p>
+          <p><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p>
+        </div>
+        <button class="oky-apple-voucher-more" data-action="toggle-legal" type="button" aria-expanded="${open}"
+          aria-controls="oky-apple-legal">${open ? "Show less" : "Show more"}</button>
+      </div>`,
+    },
+  ];
+}
+
+/* «Enviar regalo por WhatsApp» (AGC-08): el único canal, y solo al
+   número que escribe quien compra. Una vez enviado, el número queda
+   fijo: no se puede mandar a otro. */
+const giftPhoneOk = (phone) => String(phone).replace(/\D/g, "").length >= 10;
+
+function giftSheet(state) {
+  const { id, phone, name } = state.sheet;
+  const sent = Boolean(state.sentGifts[id]);
+  const field = (key, label, value, attrs) => `
+      <div class="input-wrapper oky-gift-field">
+        <label class="input-label input-label-dinamic" for="oky-gift-${key}">${label}</label>
+        <input id="oky-gift-${key}" class="input-field input-dinamic" value="${escapeHtml(value)}"
+          data-action="input-gift" data-field="${key}" autocomplete="off" ${attrs} />
+      </div>`;
+  return `
+    <button class="oky-flow-sheet-backdrop" data-action="close-legal" type="button" aria-label="Cerrar"></button>
+    <section class="modal-sheet is-large oky-legal-sheet oky-gift-sheet" role="dialog" aria-modal="true" aria-labelledby="oky-gift-title">
+      <div class="modal-sheet-header">
+        <div class="modal-sheet-header-main">
+          <h2 class="modal-sheet-title is-regular" id="oky-gift-title">Enviar regalo por WhatsApp</h2>
+        </div>
+        <button class="header-icon modal-sheet-close" data-action="close-legal" type="button" aria-label="Cerrar">
+          <span class="fa-icon fa-icon-lg" aria-hidden="true"><i class="fa-solid fa-xmark"></i></span>
+        </button>
+      </div>
+      <div class="modal-sheet-scroll">
+        ${field("phone", "Número de teléfono del destinatario", phone, `type="tel" inputmode="tel" aria-describedby="oky-gift-note"${sent ? " readonly" : ""}`)}
+        <p class="oky-gift-note" id="oky-gift-note">Solo este número recibirá el código</p>
+        ${field("name", "Nombre (opcional)", name, `type="text"${sent ? " readonly" : ""}`)}
+        <button class="btn btn-primary btn-large oky-gift-send" data-action="send-gift" type="button"${giftPhoneOk(phone) ? "" : " disabled"}>
+          Enviar por WhatsApp
+        </button>
+      </div>
+    </section>
+  `;
+}
+
+/* Lo que ve quien recibe (AGC-09). El logo devuelve a la app de quien
+   compró, que es la salida del prototipo. */
+function giftReceivedHeader() {
+  return `
+    <header class="oky-gift-received-head">
+      <button class="oky-gift-logo" data-action="nav:home" type="button" aria-label="OKY, volver al inicio"><img src="logo-oky.svg" alt="" /></button>
+      <div class="oky-flow-toast is-success" role="status">
+        <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
+        <span>Mira lo que José Ramos te envió 😀</span>
+      </div>
+    </header>
+  `;
+}
+
+function screenGiftReceived(state) {
+  const mark = stackMark({ ...PRODUCTS.apple, key: "apple", count: 1 });
+  return `
+    ${statusBar()}
+    ${giftReceivedHeader()}
+    <div class="oky-flow-section">
+      <div class="oky-flow-stack">
+        <button class="oky-flow-voucher" style="background:${mark.bg};border-color:${mark.bg}" data-action="open-gift"
+          data-unit="${state.params.unit}" type="button">
+          <img src="${mark.art}" alt="Apple Gift Card" />
+          <span class="oky-flow-voucher-badge">1<i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function legalSheet(state) {
+  const { doc } = state.sheet;
+  const terms = `<p>${APPLE_LEGAL.terms}</p>`;
+  const redeem = `<p><strong>To Redeem:</strong><br />${APPLE_LEGAL.redeem}</p>`;
+  const docs = {
+    terms: { title: "Terms &amp; Conditions", body: terms + redeem },
+    redemption: {
+      title: "Redemption Instructions",
+      body: `${redeem}<p><strong>Terms &amp; Conditions:</strong><br />${APPLE_LEGAL.terms}</p>`,
+    },
+    know: {
+      title: "¿Qué debo saber?",
+      body: `<p><strong>Terms &amp; Conditions:</strong><br />${APPLE_LEGAL.terms}</p>${redeem}`,
+    },
+  };
+  const d = docs[doc] || docs.terms;
+  return `
+    <button class="oky-flow-sheet-backdrop" data-action="close-legal" type="button" aria-label="Cerrar"></button>
+    <section class="modal-sheet is-large oky-legal-sheet" role="dialog" aria-modal="true" aria-labelledby="oky-legal-title">
+      <div class="modal-sheet-header">
+        <div class="modal-sheet-header-main">
+          <h2 class="modal-sheet-title is-regular" id="oky-legal-title">${d.title}</h2>
+        </div>
+        <button class="header-icon modal-sheet-close" data-action="close-legal" type="button" aria-label="Cerrar">
+          <span class="fa-icon fa-icon-lg" aria-hidden="true"><i class="fa-solid fa-xmark"></i></span>
+        </button>
+      </div>
+      <div class="modal-sheet-scroll" tabindex="0"><div class="oky-legal-body" lang="en">${d.body}</div></div>
+    </section>
+  `;
+}
+
 /* ── Agenda de contactos (99140:46744) ───────────────────
    A quién va la compra. "Para mí" es la vCard de uno y encabeza la
    lista con su fondo gris y su lápiz; el resto son contactos, con la
@@ -7750,6 +8032,7 @@ function confirmSheet(state) {
    pueden discrepar. */
 const CONTACTS = [
   { key: "self", name: USA_RECIPIENT.name, phone: USA_RECIPIENT.phone, self: true },
+  ...(APPLE_ROUTE ? [{ key: "mama", ...APPLE_RECIPIENT }] : []),
   { key: "danielpaz", ...GUA_RECIPIENT },
   { key: "adre", name: "Adre", phone: "+502 5634-1213", initials: "A13" },
   { key: "aracely", name: "Aracely", phone: "+502 6814-9122", initials: "A13" },
@@ -7782,6 +8065,11 @@ function contactsOf(state) {
      "Para mí" no entra en el orden: es la vCard de uno y va arriba del
      todo, separada del resto. */
   const rest = CONTACTS.filter((c) => !c.self).sort((a, b) => a.name.localeCompare(b.name, "es"));
+  /* En /apple Mamá va primero: es para quien es la compra. */
+  if (APPLE_ROUTE) {
+    const mama = rest.findIndex((c) => c.key === "mama");
+    return [...rest.splice(mama, 1), CONTACTS.find((c) => c.self), ...rest];
+  }
   /* En la variante 3 (Mis compras) la agenda de Guatemala también
      ofrece "Para mí": es la única forma de que un OKY Vale cuente como
      tuyo. En la de siempre la compra de Guatemala va siempre a alguien. */
@@ -7807,6 +8095,7 @@ function recipientOf(state) {
     const selfHere = picked && picked.self && TEST_FEATURES.walletV3 && state.recipientMarket === "gua";
     return picked && (!picked.self || selfHere) ? picked : GUA_RECIPIENT;
   }
+  if (APPLE_ROUTE && !picked) return contactByName(APPLE_RECIPIENT.name);
   return (
     picked || {
       name: state.recipient || USA_RECIPIENT.name,
@@ -9236,7 +9525,7 @@ function scrollClass(state) {
      ahorrado; sin ella el resumen baja a ras de la navbar y el hueco
      de abajo es menor. */
   if (state.screen === "guapdp") return cartSavings(state) > 0 ? "has-dock" : "has-dock-no-bar";
-  if (state.screen === "svcconsulta") return "has-dock-no-bar";
+  if (state.screen === "svcconsulta" || (APPLE_ROUTE && state.screen === "pdp")) return "has-dock-no-bar";
   /* El acuse ya no lleva barra abajo: su hueco es el de la navbar y
      nada más. */
   /* El acuse vuelve a llevar su botón abajo (Avísale a tu familiar o
@@ -9250,7 +9539,8 @@ function scrollClass(state) {
      (solo /miscompras). */
   if (state.screen === "voucher") {
     const p = state.params || {};
-    if (p.id) return "has-cta";
+    if (p.received) return "";
+    if (p.id || isAppleCard(p.key)) return "has-cta";
     /* Lo que se marca a mano no lleva «Mándale foto» (comparte arriba). */
     if (V3_ROUTE && p.deck === "v3comp" && !marksUsedByHand(p.key)) return "has-cta";
   }
@@ -9285,6 +9575,7 @@ function renderScreen(state) {
     case "svcconsulta": return screenSvcConsulta(state);
     case "svcreminders": return screenSvcReminders(state);
     case "historial": return screenHistorial(state);
+    case "giftreceived": return screenGiftReceived(state);
     default: return screenHome(state);
   }
 }
@@ -9514,14 +9805,18 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     const keptCarousel = keepScroll ? (root.querySelector(".reminder-carousel-viewport") || {}).scrollLeft || 0 : 0;
 
     root.innerHTML = `
-      <div class="oky-flow-frame${V3_ROUTE ? " is-cash-aqua-oscuro" : ""}${state.claritaMuted ? " is-clarita-muted" : ""}${TEST_FEATURES.cardClarita ? "" : " is-no-card-clarita"}">
+      <div class="oky-flow-frame${APPLE_ROUTE ? " is-apple" : V3_ROUTE ? " is-cash-aqua-oscuro" : ""}${state.claritaMuted ? " is-clarita-muted" : ""}${TEST_FEATURES.cardClarita ? "" : " is-no-card-clarita"}">
         <div class="oky-flow-scroll ${scrollClass(state)}">
           ${renderScreen(state)}
         </div>
         ${state.cartOpen ? cartDrawer(state) : ""}
         ${
           state.sheet
-            ? state.sheet.type === "filter"
+            ? state.sheet.type === "legal"
+              ? legalSheet(state)
+              : state.sheet.type === "gift"
+              ? giftSheet(state)
+              : state.sheet.type === "filter"
               ? filterSheet(state)
               : state.sheet.type === "svcfilter"
                 ? svcFilterSheet(state)
@@ -9557,7 +9852,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
         ${state.tourFlag ? tourFlag() : ""}
         ${state.tourConfetti ? `<div class="oky-flow-burst" data-role="tour-confetti"></div>` : ""}
         ${state.menuOpen ? menuSheet() : ""}
-        ${state.payDetail ? payDetailSheet(state) : ""}
+        ${state.payDetail ? payDetailSheet(state.detailOrder != null ? orderView({ ...state, histOrder: state.detailOrder }) : state) : ""}
         ${state.webview ? webviewSheet(state) : ""}
       </div>
     `;
@@ -9632,7 +9927,9 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
          el confeti (180 cuadros a 60 fps = 3 s) para que se vea entero. */
       clearTimeout(celebrationTimer);
       celebrationTimer = setTimeout(() => {
-        if (state.screen === "success") go(nextAfterStamp(), {}, { push: false });
+        if (state.screen !== "success") return;
+        go(nextAfterStamp(), {}, { push: false });
+        startAppleGuide();
       }, 3000);
     }
 
@@ -9811,14 +10108,14 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
          flecha apunta siempre hacia el elemento. */
       const frameH = tour.offsetHeight;
       const frameW = tour.offsetWidth;
-      const below = top + h + 150 < frameH;
+      const below = !step.above && top + h + 150 < frameH;
       call.classList.toggle("is-below", below);
       if (arrow) arrow.className = `fa-solid ${below ? "fa-arrow-up" : "fa-arrow-down"} oky-flow-tour-arrow`;
       /* La llamada arranca donde arranca lo señalado, no centrada en
          ello: así el texto cae debajo de la flecha y se lee como una
          instrucción que empieza ahí. */
       const cw = call.offsetWidth;
-      const callLeft = clamp(left, 12, Math.max(12, frameW - cw - 12));
+      const callLeft = clamp(step.center ? left + (w - cw) / 2 : left, 12, Math.max(12, frameW - cw - 12));
       call.style.left = `${callLeft}px`;
       call.style.top = below ? `${top + h + 16}px` : "";
       call.style.bottom = below ? "" : `${frameH - top + 16}px`;
@@ -9939,6 +10236,25 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       state.promoStarting = false;
       render({ keepScroll: true });
     }, 1400);
+  }
+
+  /* El número y el nombre salen de quien se eligió en el checkout; ya
+     enviado, de a quién se le mandó. */
+  function openGiftSheet(id) {
+    const to = state.sentGifts[id] || recipientOf(state);
+    state.sheet = { type: "gift", id, phone: to.phone, name: to.name };
+    render({ keepScroll: true });
+  }
+
+  /* Terminado el sello, la primera gift card de Apple recién comprada
+     abre su guía de canje. Una sola vez. */
+  function startAppleGuide() {
+    if (!APPLE_ROUTE || state.appleGuideSeen || !root.querySelector(".oky-apple-voucher-legal")) return;
+    state.appleGuideSeen = true;
+    state.legalOpen = false;
+    state.tourDeck = "apple";
+    state.tourStep = 0;
+    render();
   }
 
   function closeTour() {
@@ -10596,6 +10912,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     seeVoucher(key, unit);
     const deck = V3_ROUTE ? (p.forSelf ? "v3mio" : "v3comp") : sectionOfVoucher(key);
     go("voucher", { key, unit, deck });
+    if (photo && isAppleCard(key)) return openGiftSheet(unitId(key, unit));
     if (photo) {
       const shot = root.querySelector('[data-action="send-photo"]');
       if (shot) setTimeout(() => shot.click(), 300);
@@ -10701,6 +11018,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
   ];
 
   function shotRecipientName() {
+    if (APPLE_ROUTE) return state.recipient && state.recipient !== USA_RECIPIENT.name ? state.recipient : APPLE_RECIPIENT.name;
     const full = state.recipient && state.recipient !== "Para mí" ? state.recipient : GUA_RECIPIENT.name;
     return full.split(" ")[0];
   }
@@ -10730,7 +11048,9 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     const compose = () =>
       invoice
         ? `Te comparto el recibo de mi orden #${invoice} en OKY 🧾\n\n👉 ${link}`
-        : SHOT_TEASERS[turn % SHOT_TEASERS.length](name, brand || "OKY", link);
+        : APPLE_ROUTE
+          ? `¡Hola, ${name}! 🎁 Te envié una gift card de ${brand || "OKY"}. Ábrela aquí:\n\n👉 ${link}`
+          : SHOT_TEASERS[turn % SHOT_TEASERS.length](name, brand || "OKY", link);
 
     /* Hoja nativa: solo con pantalla táctil y Web Share con archivos. */
     const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
@@ -11658,6 +11978,28 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (!el || el.disabled) return;
     const action = el.dataset.action;
 
+    /* /apple es solo USA: la pestaña de Guatemala y el selector de país
+       se ven pero no llevan a nada. */
+    if (APPLE_ROUTE && (action === "nav:homegua" || action === "open-market")) return;
+
+    if (action === "open-legal") {
+      state.sheet = { type: "legal", doc: el.dataset.doc, key: el.dataset.product };
+      render({ keepScroll: true });
+      const close = root.querySelector(".oky-legal-sheet .modal-sheet-close");
+      if (close) close.focus({ preventScroll: true });
+      return;
+    }
+    if (action === "toggle-legal") {
+      state.legalOpen = !state.legalOpen;
+      render({ keepScroll: true });
+      root.querySelector(".oky-apple-voucher-more").focus({ preventScroll: true });
+      return;
+    }
+    if (action === "close-legal") {
+      state.sheet = null;
+      return render({ keepScroll: true });
+    }
+
     /* Banner «¡Hay más marcas abajo!»: baja hasta las marcas que siguen
        disponibles (Geeky Deals), sin cambiar de pantalla. */
     if (action === "scroll-to-available") {
@@ -12056,7 +12398,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
          existía y ninguna quedaba marcada. */
       const porTienda =
         state.walletVer === 3
-          ? state.country === "gua"
+          ? state.country === "gua" || APPLE_ROUTE
             ? "v3comp"
             : "v3mio"
           : state.walletVer === 2
@@ -12240,7 +12582,9 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       /* En Guatemala el destinatario lo pone la propia orden, así que
          no hay nada que preguntar: se va derecho al pago y state.recipient
          sigue siendo lo que la persona eligió para sus compras de USA. */
-      if (orderCountry(state) === "gua") {
+      /* En /apple tampoco se pregunta: va a Para otros (Mamá) y se cambia
+         desde «¿Para quién es?» en el checkout. */
+      if (APPLE_ROUTE || orderCountry(state) === "gua") {
         state.checkoutIndex = 0;
         return go("checkout");
       }
@@ -13233,6 +13577,10 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
     if (action === "open-webview" || action === "reload-webview" || action === "open-invoice") {
       clearTimeout(webviewTimer);
       /* La factura usa el mismo webview; recargar no cambia de página. */
+      if (action === "open-invoice") {
+        const order = el.dataset.order || (state.payDetail && state.detailOrder);
+        if (order) state.histOrder = Number(order);
+      }
       const kind = action === "open-invoice" ? "invoice" : action === "reload-webview" ? (state.webview || {}).kind : "";
       state.webview = { phase: "loading", fresh: action !== "reload-webview" && !state.webview, kind };
       render({ keepScroll: true });
@@ -13334,6 +13682,7 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       return go(home);
     }
     if (action === "svc-pay-detail") {
+      state.detailOrder = el.dataset.order ? Number(el.dataset.order) : null;
       state.payDetail = { closing: false, fresh: true };
       render({ keepScroll: true });
       state.payDetail.fresh = false;
@@ -13409,7 +13758,8 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
 
     if (action === "dismiss-celebration") {
       clearTimeout(celebrationTimer);
-      return go(nextAfterStamp(), {}, { push: false });
+      go(nextAfterStamp(), {}, { push: false });
+      return startAppleGuide();
     }
     if (action === "dismiss-cashwin") return leaveCashWin();
     if (action === "cash-jump") {
@@ -13443,6 +13793,23 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       return;
     }
 
+    if (action === "open-redeem") {
+      const link = el.closest(".prime-card-bottom-line").querySelector("[data-value]");
+      window.open(link.dataset.value, "_blank", "noopener");
+      return;
+    }
+    if (action === "gift-sheet") return openGiftSheet(el.dataset.id);
+    if (action === "send-gift") {
+      const { id, phone, name } = state.sheet;
+      if (!giftPhoneOk(phone)) return;
+      state.sentGifts[id] = { phone, name };
+      state.sheet = null;
+      return go("giftreceived", { unit: Number(id.split("#")[1]) || 0 });
+    }
+    if (action === "open-gift") {
+      state.legalOpen = false;
+      return go("voucher", { key: "apple", unit: Number(el.dataset.unit) || 0, deck: "v3comp", received: true });
+    }
     if (action === "send-photo") {
       return takeVoucherShot({ brand: el.dataset.label || "", id: el.dataset.id || "" });
     }
@@ -13461,13 +13828,15 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
       /* Callarla vale para el vale que estabas mirando, no para el
          resto: en uno nuevo vuelve a ofrecerse. */
       state.claritaMuted = false;
-      return go("voucher", { id: el.dataset.id });
+      go("voucher", { id: el.dataset.id });
+      return startAppleGuide();
     }
     if (action === "open-voucher") {
       const key = el.dataset.key;
       const unit = Number(el.dataset.unit) || 0;
       state.claritaMuted = false;
       seeVoucher(key, unit);
+      state.legalOpen = false;
       return go("voucher", { key, unit, deck: el.dataset.deck || "gift" });
     }
 
@@ -13558,6 +13927,27 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
   }
 
   /* Enter en el correlativo consulta, igual que la flecha del campo. */
+  /* Los enlaces legales son texto con role=button: Enter y espacio los
+     abren, y Escape cierra el modal. */
+  if (APPLE_ROUTE) {
+    root.addEventListener("input", (event) => {
+      const input = event.target.closest("[data-action='input-gift']");
+      if (!input || !state.sheet || state.sheet.type !== "gift") return;
+      state.sheet[input.dataset.field] = input.value;
+      root.querySelector(".oky-gift-send").disabled = !giftPhoneOk(state.sheet.phone);
+    });
+    root.addEventListener("keydown", (event) => {
+      const link = event.target.closest && event.target.closest("[data-action='open-legal']");
+      if (link && link.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        link.click();
+      } else if (event.key === "Escape" && state.sheet && ["legal", "gift"].includes(state.sheet.type)) {
+        state.sheet = null;
+        render({ keepScroll: true });
+      }
+    });
+  }
+
   root.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !event.target.closest || !event.target.closest("[data-action='input-corr']")) return;
     const go = root.querySelector("[data-role='corr-cta']");
@@ -13772,10 +14162,10 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
           inCartValue === amount
             ? `<button class="btn btn-primary summary-btn" data-action="open-cart" type="button">Ver carrito</button>`
             : `<button class="btn btn-primary summary-btn" data-action="add-to-cart" data-product="${product.key}"
-                 type="button" ${amount > 0 ? "" : "disabled"}>Actualizar</button>`;
+                 type="button" ${amountOk(product, amount) ? "" : "disabled"}>Actualizar</button>`;
       } else {
         const addBtn = root.querySelector("[data-action='add-to-cart']");
-        if (addBtn) addBtn.disabled = amount <= 0;
+        if (addBtn) addBtn.disabled = !amountOk(product, amount);
       }
       return;
     }

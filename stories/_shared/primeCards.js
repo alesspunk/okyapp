@@ -400,6 +400,11 @@ function renderBottomItem(item) {
     return renderBottomAction(item.action);
   }
 
+  /* Texto propio de quien dibuja la pantalla (los legales de Apple). */
+  if (item?.type === "html") {
+    return item.html;
+  }
+
   return renderBottomLine(item?.line ?? item);
 }
 
@@ -542,7 +547,7 @@ export function resolveCardBottom(args = {}) {
        puede tirarlo: las líneas nuevas entran donde iban las viejas y
        el media se queda en su sitio. Con la lista vacía —el vale
        compartido— no queda orden que respetar. */
-    content: withOwnMedia(
+    content: Array.isArray(args.content) ? args.content : withOwnMedia(
       overrideLines
         ? base.content && overrideLines.length
           ? replaceContentLines(base.content, overrideLines)
