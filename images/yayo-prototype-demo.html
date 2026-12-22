@@ -23712,23 +23712,21 @@ button.carrusel-dot:focus-visible {
   text-align: center;
 }
 
-/* El legal del vale: la card nunca cambia de alto. Recogido, el texto se
-   desvanece hacia abajo; abierto, se lee con scroll en el mismo espacio. */
+/* El legal del vale: la card nunca cambia de alto. El texto se lee con
+   scroll en ese espacio y se desvanece hacia abajo. */
 .oky-apple-voucher-text {
-  height: 74px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  box-sizing: border-box;
+  height: 94px;
+  padding-bottom: 28px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
 }
 
-.oky-apple-voucher-legal.is-open .oky-apple-voucher-text {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 16px;
-  box-sizing: border-box;
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+.oky-apple-voucher-text::-webkit-scrollbar {
+  display: none;
 }
 
 .oky-apple-legal-more {

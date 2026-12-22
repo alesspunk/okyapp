@@ -7377,7 +7377,7 @@ function screenVoucher(state, { asPurchase = false, celebrate = false, cashWin =
                   alt: "Comprado",
                 },
                 ...(isAppleCard(card.key)
-                  ? { bottomVariantPath: "Molecule/Bottom Card/Gift Card USA", bottomContent: appleVoucherContent(bottomSeed, state.legalOpen) }
+                  ? { bottomVariantPath: "Molecule/Bottom Card/Gift Card USA", bottomContent: appleVoucherContent(bottomSeed) }
                   : {}),
               }),
       }))}
@@ -7871,14 +7871,14 @@ function withLegalLinks(key, html) {
     .replace('<button class="btn btn-primary prime-card-bottom-paste"', (m) => `${m} data-action="open-redeem"`);
 }
 
-/* «Show more» / «Show less» del legal, en el PDP y en el vale. */
+/* «Show more» / «Show less» del legal del PDP. */
 const legalToggle = (open) =>
   `<button class="oky-apple-legal-more" data-action="toggle-legal" type="button" aria-expanded="${Boolean(open)}"
     aria-controls="oky-apple-legal">${open ? "Show less" : "Show more"}</button>`;
 
 /* La parte de abajo del vale de Apple (AGC-10): el enlace y, debajo, los
    dos textos completos. */
-function appleVoucherContent(seed, open = false) {
+function appleVoucherContent(seed) {
   return [
     {
       type: "action",
@@ -7886,14 +7886,13 @@ function appleVoucherContent(seed, open = false) {
     },
     {
       type: "html",
-      /* El vale mide siempre lo que cualquier bottom card: «Show more»
-         no lo estira, deja leer el texto con scroll en ese mismo alto. */
-      html: `<div class="oky-apple-voucher-legal${open ? " is-open" : ""}" lang="en">
-        <div class="oky-apple-voucher-text" id="oky-apple-legal"${open ? ` tabindex="0" role="region" aria-label="Terms &amp; Conditions"` : ""}>
+      /* El vale mide siempre lo que cualquier bottom card: el texto se lee
+         con scroll en ese alto y se desvanece abajo. */
+      html: `<div class="oky-apple-voucher-legal" lang="en">
+        <div class="oky-apple-voucher-text" tabindex="0" role="region" aria-label="Terms &amp; Conditions">
           <p><strong>To Redeem:</strong> ${APPLE_LEGAL.redeem}</p>
           <p><strong>Terms &amp; Conditions:</strong> ${APPLE_LEGAL.terms}</p>
         </div>
-        ${legalToggle(open)}
       </div>`,
     },
   ];
