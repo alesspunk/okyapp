@@ -13887,6 +13887,17 @@ export function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
   /* Los enlaces legales son texto con role=button: Enter y espacio los
      abren, y Escape cierra el modal. */
   if (APPLE_ROUTE) {
+    /* Al llegar al final del legal de la card se quita el degradado, para
+       que la última línea se lea entera. */
+    root.addEventListener(
+      "scroll",
+      (event) => {
+        const text = event.target;
+        if (!text.classList || !text.classList.contains("oky-apple-voucher-text")) return;
+        text.classList.toggle("is-end", text.scrollTop + text.clientHeight >= text.scrollHeight - 4);
+      },
+      { capture: true, passive: true }
+    );
     root.addEventListener("keydown", (event) => {
       const link = event.target.closest && event.target.closest("[data-action='open-legal']");
       if (link && link.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {

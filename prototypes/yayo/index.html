@@ -23717,12 +23717,16 @@ button.carrusel-dot:focus-visible {
 .oky-apple-voucher-text {
   box-sizing: border-box;
   height: 94px;
-  padding-bottom: 28px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 26px, transparent 74px);
+  mask-image: linear-gradient(to bottom, #000 26px, transparent 74px);
+}
+
+.oky-apple-voucher-text.is-end {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .oky-apple-voucher-text::-webkit-scrollbar {

@@ -23717,12 +23717,16 @@ button.carrusel-dot:focus-visible {
 .oky-apple-voucher-text {
   box-sizing: border-box;
   height: 94px;
-  padding-bottom: 28px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 26px, transparent 74px);
+  mask-image: linear-gradient(to bottom, #000 26px, transparent 74px);
+}
+
+.oky-apple-voucher-text.is-end {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .oky-apple-voucher-text::-webkit-scrollbar {
@@ -41683,6 +41687,17 @@ function mountOkyCashPrototype(root, { userType = "first-time" } = {}) {
   /* Los enlaces legales son texto con role=button: Enter y espacio los
      abren, y Escape cierra el modal. */
   if (APPLE_ROUTE) {
+    /* Al llegar al final del legal de la card se quita el degradado, para
+       que la última línea se lea entera. */
+    root.addEventListener(
+      "scroll",
+      (event) => {
+        const text = event.target;
+        if (!text.classList || !text.classList.contains("oky-apple-voucher-text")) return;
+        text.classList.toggle("is-end", text.scrollTop + text.clientHeight >= text.scrollHeight - 4);
+      },
+      { capture: true, passive: true }
+    );
     root.addEventListener("keydown", (event) => {
       const link = event.target.closest && event.target.closest("[data-action='open-legal']");
       if (link && link.tagName !== "BUTTON" && (event.key === "Enter" || event.key === " ")) {
